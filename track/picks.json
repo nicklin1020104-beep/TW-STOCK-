@@ -2203,5 +2203,43 @@
    "above60": true
   }
  ],
- "20261127": []
+ "20261127": [],
+ "20261130": [
+  {
+   "code": "2002",
+   "name": "中鋼",
+   "mkt": "上市",
+   "industry": "鋼鐵工業",
+   "close": 18.45,
+   "yoy": 30.980841072725287,
+   "star": false,
+   "okUp": false,
+   "okVol": true,
+   "above60": false
+  },
+  {
+   "code": "2603",
+   "name": "長榮",
+   "mkt": "上市",
+   "industry": "航運業",
+   "close": 254.5,
+   "yoy": 96.13406373417418,
+   "star": false,
+   "okUp": false,
+   "okVol": true,
+   "above60": true
+  },
+  {
+   "code": "3029",
+   "name": "零壹",
+   "mkt": "上市",
+   "industry": "資訊服務業",
+   "close": 123,
+   "yoy": 91.12753663059947,
+   "star": false,
+   "okUp": false,
+   "okVol": false,
+   "above60": true
+  }
+ ]
 }
