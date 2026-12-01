@@ -2241,5 +2241,67 @@
    "okVol": false,
    "above60": true
   }
+ ],
+ "20261201": [
+  {
+   "code": "1710",
+   "name": "東聯",
+   "mkt": "上市",
+   "industry": "化學工業",
+   "close": 15.65,
+   "yoy": 88.62963468018916,
+   "star": false,
+   "okUp": false,
+   "okVol": false,
+   "above60": false
+  },
+  {
+   "code": "2606",
+   "name": "裕民",
+   "mkt": "上市",
+   "industry": "航運業",
+   "close": 69.5,
+   "yoy": 56.87026559170239,
+   "star": false,
+   "okUp": false,
+   "okVol": false,
+   "above60": false
+  },
+  {
+   "code": "2006",
+   "name": "東和鋼鐵",
+   "mkt": "上市",
+   "industry": "鋼鐵工業",
+   "close": 85,
+   "yoy": 20.393647338012748,
+   "star": false,
+   "okUp": false,
+   "okVol": false,
+   "above60": false
+  },
+  {
+   "code": "9917",
+   "name": "中保科",
+   "mkt": "上市",
+   "industry": "其他",
+   "close": 106,
+   "yoy": 2.1825498630548035,
+   "star": false,
+   "okUp": false,
+   "okVol": false,
+   "above60": false
+  },
+  {
+   "code": "2015",
+   "name": "豐興",
+   "mkt": "上市",
+   "industry": "鋼鐵工業",
+   "close": 62.9,
+   "yoy": 13.6715031054962,
+   "star": false,
+   "okUp": false,
+   "okVol": false,
+   "above60": false
+  }
  ]
 }
