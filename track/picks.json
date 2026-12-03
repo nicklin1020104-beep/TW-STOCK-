@@ -2304,5 +2304,31 @@
    "above60": false
   }
  ],
- "20261202": []
+ "20261202": [],
+ "20261203": [
+  {
+   "code": "7799",
+   "name": "禾榮科",
+   "mkt": "上市",
+   "industry": "生技醫療業",
+   "close": 453.5,
+   "yoy": 42.23021582733813,
+   "star": false,
+   "okUp": true,
+   "okVol": false,
+   "above60": true
+  },
+  {
+   "code": "5434",
+   "name": "崇越",
+   "mkt": "上市",
+   "industry": "電子通路業",
+   "close": 459,
+   "yoy": 61.18395962005585,
+   "star": false,
+   "okUp": false,
+   "okVol": false,
+   "above60": false
+  }
+ ]
 }
