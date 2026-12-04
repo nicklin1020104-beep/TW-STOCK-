@@ -20,6 +20,7 @@ const { buildLocked } = require('./chips.js');
 const { getEstimates } = require('./estimates.js');
 const { findCups, CUP_PARAMS } = require('./cup.js');
 const activeEtf = require('./activeetf.js');
+const { findVcp, VCP_PARAMS } = require('./vcp.js');
 const { renderJournal, renderFeeCalc, JOURNAL_CSS, journalScript } = require('./journal.js');
 const { renderGate, GATE_CSS, shareScript, pushScript, tourScript } = require('./landing.js');
 const VOTE_API = 'https://shoupan-api.shoupan.workers.dev';
@@ -1014,7 +1015,7 @@ async function main() {
   }
 
   // 杯柄型態（超級績效）
-  let cups = [];
+  let cups = [], vcp = [];
   try {
     if (allDays) {
       cups = findCups(allDays, allDays.length - 1, { minLots: 0, filter: (c) => passLots(c, allDays[allDays.length - 1].data[c]) && rev[c] && rev[c].yoy > MIN_YOY && !yoyDown(rev[c]) });
@@ -1022,6 +1023,18 @@ async function main() {
     }
   } catch (e) {
     console.error('杯柄型態失敗：', e.message);
+  }
+  // VCP 收斂：量能用「今天和近 20 日均量取大的」判斷流動性（收斂期間量縮，只看今天會漏掉）
+  try {
+    if (allDays) {
+      const A = allDays.length - 1;
+      const avg20 = (c) => { let t = 0, k = 0; for (let i = Math.max(0, A - 19); i <= A; i++) { const b = allDays[i].data[c]; if (b && b.vol != null) { t += b.vol; k++; } } return k ? t / k : 0; };
+      vcp = findVcp(allDays, A, { filter: (c) => { const q = allDays[A].data[c]; return q && passLots(c, { ...q, vol: Math.max(q.vol || 0, avg20(c)) }); } });
+      for (const r of vcp) Object.assign(r, { industry: rev[r.code] && rev[r.code].industry, yoy: rev[r.code] && rev[r.code].yoy, ...(fund[r.code] || {}) });
+      console.log('VCP 收斂', vcp.length, '檔');
+    }
+  } catch (e) {
+    console.error('VCP 收斂失敗：', e.message);
   }
   // 杯柄型態一週追蹤：存下今日名單，並回補 TRACK_START 之後的歷史訊號
   let cupTracking = null;
@@ -1270,6 +1283,7 @@ async function main() {
     tag(allCross.map((r) => r.code), '一K站三線');
     tag(latent.map((r) => r.code), '潛伏股');
     tag(threeUp.map((r) => r.code), '三率三升');
+    tag(vcp.map((r) => r.code), 'VCP收斂');
     tag(threeUp.filter((r) => r.surge).map((r) => r.code), '爆量上漲');
     tag(threeUp.filter((r) => r.kdSignal).map((r) => r.code), 'KD金叉');
     if (locked) tag([...locked.all, ...locked.near].map((r) => r.code), '主力鎖碼');
@@ -1401,7 +1415,7 @@ async function main() {
     console.error('個股資料輸出失敗：', e.message);
   }
 
-  const html = renderHtml(tradeDate, groupAbove, groupBelow, flow, picks, { locked, voteRecap, roast, topbar, industry, ir50, threeGroups: threeUp.groups, macro, holders, breadth, bestA, bestB, latentTrust, cups, cupTracking, aetf, allCross, latent, threeUp, tracking, bigLeaders, crashed, stockNews, industryNews, premarket, lowVol: Object.keys(today).filter((c) => today[c].vol != null && today[c].vol / 1000 < MIN_LOTS_ALL), newRev: (() => { const ms = Object.values(rev).map((r) => r.month).filter(Boolean).sort(); const nw = ms[ms.length - 1], codes = Object.keys(rev).filter((c) => rev[c].month === nw); return codes.length < ms.length * 0.9 ? { m: +nw.slice(3), prev: +prevYM(nw, 1).slice(3), codes } : null; })() });
+  const html = renderHtml(tradeDate, groupAbove, groupBelow, flow, picks, { locked, voteRecap, roast, topbar, industry, ir50, threeGroups: threeUp.groups, macro, holders, breadth, bestA, bestB, latentTrust, cups, vcp, cupTracking, aetf, allCross, latent, threeUp, tracking, bigLeaders, crashed, stockNews, industryNews, premarket, lowVol: Object.keys(today).filter((c) => today[c].vol != null && today[c].vol / 1000 < MIN_LOTS_ALL), newRev: (() => { const ms = Object.values(rev).map((r) => r.month).filter(Boolean).sort(); const nw = ms[ms.length - 1], codes = Object.keys(rev).filter((c) => rev[c].month === nw); return codes.length < ms.length * 0.9 ? { m: +nw.slice(3), prev: +prevYM(nw, 1).slice(3), codes } : null; })() });
   const dated = path.join(REPORTS, `${tradeDate}.html`);
   fs.writeFileSync(dated, html);
   fs.writeFileSync(path.join(ROOT, '最新選股.html'), html);
@@ -2322,7 +2336,7 @@ function clientScript() {
 
 // 分頁導覽：上排 6 大類，下排是該類的小分頁（單一頁的類別不顯示下排）
 const NAV = [
-  ['pick', '選股', [['main', '一K站三線'], ['latent', '潛伏股'], ['three', '三率三升'], ['cup', '杯柄型態'], ['track', '一週追蹤']]],
+  ['pick', '選股', [['main', '一K站三線'], ['latent', '潛伏股'], ['three', '三率三升'], ['cup', '杯柄型態'], ['vcp', 'VCP收斂'], ['track', '一週追蹤']]],
   ['watch', '自選股', [['watch', '自選股']]],
   ['chips', '籌碼', [['locked', '主力鎖碼'], ['flow', '三大法人'], ['holders', '千張大戶'], ['aetf', '主動ETF']]],
   ['sector', '產業', [['industry', '產業趨勢'], ['news', '產業新聞'], ['ir50', '0050法說營收']]],
@@ -2587,6 +2601,20 @@ ${pctCell(r.yoy)}<td class="${r.eps == null ? '' : r.eps > 0 ? 'up' : 'dn'}">${f
 ${tabs.map(([k, , , desc, html], i) => `<div class="spage" data-s="${k}"${i ? ' hidden' : ''}><p class="hint">${desc}</p>${html}</div>`).join('')}`;
 }
 
+function renderVcp(rows) {
+  const P = VCP_PARAMS;
+  const tr = rows.map((r) => `<tr><td><a href="https://tw.stock.yahoo.com/quote/${r.code}${r.mkt === '上櫃' ? '.TWO' : '.TW'}/technical-analysis" target="_blank">${r.code}</a></td>
+<td>${r.name}<span class="tag">${r.mkt}</span></td><td>${r.industry || '-'}</td><td>${spark(r.path)}</td>
+<td>${r.close}</td>${pctCell(r.chg)}<td class="up"><b>${f1(r.range)}%</b></td><td class="up">${f2(r.volRatio)} 倍</td>
+<td>${r.pivot}</td><td>${signed(r.toPivot, 1)}%</td><td>+${f1(r.vsMa)}%</td><td>-${f1(r.fromHigh)}%</td>
+<td>+${Math.round(r.legUp)}%<div class="sub">${r.legDays} 天</div></td><td>${r.lots.toLocaleString()}</td>
+${r.yoy == null ? '<td>-</td>' : pctCell(r.yoy)}</tr>`).join('');
+  return `<h2>VCP 收斂 <span class="count">${rows.length} 檔・依收斂程度排序</span></h2>
+<div class="rules">① 近 ${P.RANGE_DAYS} 日價格區間（最高－最低）&lt; ${P.RANGE_MAX}%：股價開始收斂　② 近 ${P.RANGE_DAYS} 日均量 ≤ 前一波上漲均量的 ${Math.round(P.VOL_MAX * 100)}%：賣壓變少　③ 收盤在 ${P.MA} 日線之上，且距 52 週高點不超過 ${P.FROM_HIGH_MAX}%：是強勢股，不是弱勢反彈</div>
+<p class="hint">「前一波上漲」＝收斂前 ${P.LEG_LOOK} 個交易日內，最低點漲到最高點的那一段（至少漲 ${P.LEG_MIN_UP}%）。「突破價」是近 ${P.RANGE_DAYS} 日最高價，帶量站上通常是進場訊號。大盤偏弱時強勢股少，名單可能是空的。</p>
+${rows.length ? `<div class="scroll"><table><thead><tr><th>代號</th><th>名稱</th><th>產業</th><th>走勢</th><th>收盤</th><th>漲跌</th><th>${P.RANGE_DAYS}日區間</th><th>量縮</th><th>突破價</th><th>距突破</th><th>距${P.MA}日線</th><th>距52週高</th><th>前一波</th><th>量(張)</th><th>營收YoY</th></tr></thead><tbody>${tr}</tbody></table></div>` : '<p class="empty">今天沒有符合三個條件的股票。最近大盤偏弱，能站穩 50 日線又在高點附近收斂的股票很少，等盤勢轉強就會出現。</p>'}`;
+}
+
 function renderCups(rows) {
   const P = CUP_PARAMS;
   const md = (d) => `${+d.slice(4, 6)}/${+d.slice(6)}`;
@@ -2736,6 +2764,7 @@ ${renderAllCross(extra.allCross, picks)}
 ${extra.latentTrust.length ? renderLatent(extra.latentTrust, true) : '<p class="empty">今日無</p>'}
 ${renderLatent(extra.latent)}</div>
 <div class="page" data-p="cup" hidden>${renderCups(extra.cups)}</div>
+<div class="page" data-p="vcp" hidden>${renderVcp(extra.vcp || [])}</div>
 <div class="page" data-p="three" hidden>${renderThreeUp(extra.threeGroups)}</div>
 <div class="page" data-p="ir50" hidden>${extra.ir50 ? renderIR50(extra.ir50) : '<p class="empty">0050 資料更新失敗</p>'}</div>
 <div class="page" data-p="industry" hidden>${extra.crashed && extra.crashed.length ? renderLeaders(extra) : ''}${extra.industry ? renderIndustry(extra.industry) : '<p class="empty">產業趨勢計算失敗</p>'}${extra.crashed && extra.crashed.length ? '' : renderLeaders(extra)}</div>
