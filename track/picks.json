@@ -2330,5 +2330,19 @@
    "okVol": false,
    "above60": false
   }
+ ],
+ "20261204": [
+  {
+   "code": "2540",
+   "name": "愛山林",
+   "mkt": "上市",
+   "industry": "建材營造",
+   "close": 46.15,
+   "yoy": 360.4307813599472,
+   "star": false,
+   "okUp": false,
+   "okVol": false,
+   "above60": false
+  }
  ]
 }
