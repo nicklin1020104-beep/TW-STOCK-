@@ -60,7 +60,7 @@ function discClient(API) {
       var page = document.querySelector('.page[data-p="' + pg + '"]'); if (!page) return;
       page.querySelectorAll('table tbody tr').forEach(function (tr) {
         var a = tr.querySelector('a[href*="tw.stock.yahoo.com/quote/"]'); if (!a) return;
-        var m = a.getAttribute('href').match(/quote[/]([0-9A-Z]+)[.]TWO?/); if (!m) return;
+        var m = a.getAttribute('href').match(/quote[/]([0-9A-Z]+)(?:[.]TWO?)?(?:[/?#]|$)/); // 主動ETF 的連結沒有 .TW if (!m) return;
         var b = tr.querySelector('.dc-rec');
         if (!b) { b = document.createElement('span'); b.className = 'tag dc-rec'; b.dataset.code = m[1]; b.dataset.pg = pg; (a.closest('td') || a.parentNode).appendChild(b); }
         var done = !!(date && recorded(date, m[1])), txt = done ? '✓ 已記錄' : '＋記錄';
