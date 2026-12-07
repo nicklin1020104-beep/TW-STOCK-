@@ -2344,5 +2344,19 @@
    "okVol": false,
    "above60": false
   }
+ ],
+ "20261207": [
+  {
+   "code": "6508",
+   "name": "惠光",
+   "mkt": "上櫃",
+   "industry": "農業科技",
+   "close": 27.5,
+   "yoy": 42.06849485047773,
+   "star": false,
+   "okUp": true,
+   "okVol": false,
+   "above60": true
+  }
  ]
 }
