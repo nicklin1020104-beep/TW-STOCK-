@@ -2358,5 +2358,115 @@
    "okVol": false,
    "above60": true
   }
+ ],
+ "20261208": [
+  {
+   "code": "3701",
+   "name": "大眾控",
+   "mkt": "上市",
+   "industry": "電腦及週邊設備業",
+   "close": 64.1,
+   "yoy": 93.95223113106867,
+   "star": true,
+   "okUp": true,
+   "okVol": true,
+   "above60": true
+  },
+  {
+   "code": "2609",
+   "name": "陽明",
+   "mkt": "上市",
+   "industry": "航運業",
+   "close": 58.1,
+   "yoy": 82.44651696845074,
+   "star": false,
+   "okUp": false,
+   "okVol": true,
+   "above60": false
+  },
+  {
+   "code": "3706",
+   "name": "神達",
+   "mkt": "上市",
+   "industry": "電腦及週邊設備業",
+   "close": 60.5,
+   "yoy": 119.12,
+   "star": false,
+   "okUp": false,
+   "okVol": true,
+   "above60": false
+  },
+  {
+   "code": "1476",
+   "name": "儒鴻",
+   "mkt": "上市",
+   "industry": "紡織纖維",
+   "close": 401.5,
+   "yoy": 20.66,
+   "star": false,
+   "okUp": true,
+   "okVol": false,
+   "above60": true
+  },
+  {
+   "code": "5309",
+   "name": "系統電",
+   "mkt": "上櫃",
+   "industry": "電子零組件業",
+   "close": 47.6,
+   "yoy": 43.17957356728372,
+   "star": false,
+   "okUp": false,
+   "okVol": false,
+   "above60": false
+  },
+  {
+   "code": "2379",
+   "name": "瑞昱",
+   "mkt": "上市",
+   "industry": "半導體業",
+   "close": 724,
+   "yoy": 55.14,
+   "star": false,
+   "okUp": false,
+   "okVol": false,
+   "above60": false
+  },
+  {
+   "code": "2105",
+   "name": "正新",
+   "mkt": "上市",
+   "industry": "橡膠工業",
+   "close": 29.25,
+   "yoy": 10.82,
+   "star": false,
+   "okUp": false,
+   "okVol": false,
+   "above60": false
+  },
+  {
+   "code": "2404",
+   "name": "漢唐",
+   "mkt": "上市",
+   "industry": "其他電子業",
+   "close": 977,
+   "yoy": 55.99925704609442,
+   "star": false,
+   "okUp": false,
+   "okVol": false,
+   "above60": false
+  },
+  {
+   "code": "9917",
+   "name": "中保科",
+   "mkt": "上市",
+   "industry": "其他",
+   "close": 105,
+   "yoy": 2.1825498630548035,
+   "star": false,
+   "okUp": false,
+   "okVol": false,
+   "above60": false
+  }
  ]
 }
