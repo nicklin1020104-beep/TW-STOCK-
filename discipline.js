@@ -159,6 +159,8 @@ function discClient(API) {
   }
   function warns(d) {
     var s = settings(), c = calcT(d), w = [], cap = s.assets * s.riskPct / 100;
+    if (d.ttype === '核心') { if (d.stop != null && c.oneR != null && c.oneR <= 0) w.push('停損價要低於進場價'); return w; }
+    if (d.stop == null && d.entry != null) w.push('沒有設停損價');
     if (c.oneR != null && c.oneR > cap) w.push('1R 金額 $' + fmt(c.oneR) + ' 超過 1R 上限 $' + fmt(cap));
     if (c.stopPct != null && c.stopPct > 8) w.push('停損距離 ' + c.stopPct.toFixed(1) + '%，超過 8%');
     if (c.pos != null && c.pos > s.assets * 0.1) w.push('部位金額 $' + fmt(c.pos) + ' 超過單一新倉上限 $' + fmt(s.assets * 0.1));
@@ -172,21 +174,21 @@ function discClient(API) {
     var ex = ts.filter(function (x) { return calcT(x.data).done; }).map(function (x) { return { d: x.data, c: calcT(x.data) }; });
     var Rs = ex.map(function (x) { return x.c.R; }).filter(function (v) { return v != null; });
     var avg = function (a) { return a.length ? a.reduce(function (t, v) { return t + v; }, 0) / a.length : null; };
-    var wins = Rs.filter(function (v) { return v > 0; }), loss = Rs.filter(function (v) { return v <= 0; });
+    var wins = Rs.filter(function (v) { return v > 0; }), loss = Rs.filter(function (v) { return v <= 0; }), winN = ex.filter(function (x) { return x.c.pnl > 0; }).length;
     var aw = avg(wins), al = avg(loss), fol = ex.filter(function (x) { return x.d.followed === '是' || x.d.followed === '否'; });
     var bySrc = function (src) { return avg(ex.filter(function (x) { return x.d.source === src && x.c.R != null; }).map(function (x) { return x.c.R; })); };
     var h = '<h2>🧭 交易日誌 <span class="count">每一筆都算 R 倍數，看出自己的期望值</span></h2>' +
       '<div class="dc-set"><div><label>總資產</label><input data-set="assets" inputmode="decimal" value="' + s.assets + '"></div><div><label>每筆風險 %</label><input data-set="riskPct" inputmode="decimal" value="' + s.riskPct + '"></div>' +
       '<div class="dc-lim">1R 上限：<b>$' + fmt(s.assets * s.riskPct / 100) + '</b><br>單一新倉上限：<b>$' + fmt(s.assets * 0.1) + '</b></div><button type="button" class="push-enable push-small" data-dc="save-set">儲存設定</button></div>' +
       '<div class="jn-acts"><button type="button" class="main" data-dc="new-trade">＋ 新增交易</button><button type="button" data-dc="csv-trades">⬇️ 匯出 CSV</button></div>' +
-      '<div class="jn-cards"><div><b>' + ex.length + ' 筆</b><span>已出場</span></div><div><b>' + (Rs.length ? Math.round(wins.length / Rs.length * 100) + '%' : '-') + '</b><span>勝率</span></div><div><b>' + rr(aw) + '</b><span>平均獲利</span></div><div><b>' + rr(al) + '</b><span>平均虧損</span></div>' +
+      '<div class="jn-cards"><div><b>' + ex.length + ' 筆</b><span>已出場</span></div><div><b>' + (ex.length ? Math.round(winN / ex.length * 100) + '%' : '-') + '</b><span>勝率</span></div><div><b>' + rr(aw) + '</b><span>平均獲利</span></div><div><b>' + rr(al) + '</b><span>平均虧損</span></div>' +
       '<div><b>' + (aw != null && al ? (aw / Math.abs(al)).toFixed(2) : '-') + '</b><span>盈虧比</span></div><div><b>' + rr(avg(Rs)) + '</b><span>期望值（平均 R）</span></div><div><b>' + pn(ex.reduce(function (t, x) { return t + (x.c.pnl || 0); }, 0)) + '</b><span>已實現損益合計</span></div>' +
       '<div><b>' + (fol.length ? Math.round(fol.filter(function (x) { return x.d.followed === '是'; }).length / fol.length * 100) + '%' : '-') + '</b><span>照規則執行比例</span></div>' +
       '<div><b>' + rr(bySrc('飆股情報局')) + '</b><span>飆股情報局訊號 平均 R</span></div><div><b>' + rr(bySrc('自己研究')) + '</b><span>自己研究 平均 R</span></div></div>';
     h += ts.length ? '<div class="scroll"><table class="compact"><thead><tr><th></th><th>進場日</th><th>股票</th><th>類型</th><th>進場價</th><th>股數</th><th>停損</th><th>1R</th><th>3R目標</th><th>訊號來源</th><th>出場日</th><th>出場價</th><th>損益</th><th>R倍數</th><th>照規則</th></tr></thead><tbody>' +
       ts.map(function (x) { var d = x.data, c = calcT(d), w = warns(d); return '<tr><td class="jn-ops"><button class="jn-edit" data-dc-edit="' + x.id + '">✏️</button><button class="jn-del" data-dc-del="' + x.id + '">刪除</button></td><td>' + esc((d.entryDate || '-').slice(5).replace('-', '/')) + '</td><td class="nm">' + esc(d.code) + ' ' + esc(d.name || '') + (w.length ? '<div class="dc-warn" title="' + esc(w.join('；')) + '">⚠️ ' + w.length + ' 項警告</div>' : '') + '</td><td>' + esc(d.ttype) + '</td><td>' + fmt(d.entry, 2) + '</td><td>' + fmt(d.qty) + '</td><td>' + fmt(d.stop, 2) + '</td><td>' + fmt(c.oneR) + '</td><td>' + fmt(c.target, 2) + '</td><td>' + esc(d.source || '') + (d.sigType ? '<div class="sub">' + esc(d.sigType) + '</div>' : '') + '</td><td>' + esc(d.exitDate ? d.exitDate.slice(5).replace('-', '/') : '持有中') + '</td><td>' + (c.done ? fmt(d.exit, 2) : '-') + '</td><td>' + pn(c.pnl) + '</td><td>' + rr(c.R) + '</td><td>' + esc(d.followed || '-') + '</td></tr>' + (d.review ? '<tr><td></td><td colspan="14" class="jn-note">📝 ' + esc(d.review) + '</td></tr>' : ''); }).join('') +
       '</tbody></table></div>' : '<p class="empty">還沒有交易，按「＋ 新增交易」。</p>';
-    h += '<p class="jn-hint">1R ＝（進場價 − 停損價）× 股數；3R 目標價 ＝ 進場價 ＋ 3 ×（進場價 − 停損價）；R 倍數 ＝ 損益 ÷ 1R。未含手續費和稅。</p>';
+    h += '<p class="jn-hint">沒設停損的（例如核心部位）不算 R 倍數，損益照算。1R ＝（進場價 − 停損價）× 股數；3R 目標價 ＝ 進場價 ＋ 3 ×（進場價 − 停損價）；R 倍數 ＝ 損益 ÷ 1R。未含手續費和稅。</p>';
     box.innerHTML = h;
   }
   function render() { renderPicks(); renderTrades(); }
@@ -198,7 +200,7 @@ function discClient(API) {
       '<h4>進場</h4><div class="jn-row"><div><label>日期</label><input type="date" name="entryDate" value="' + esc(d.entryDate || '') + '"></div><div><label>類型</label><select name="ttype">' + opt(TTYPES, d.ttype) + '</select></div></div>' +
       '<div class="jn-row"><div><label>股票代號</label><input name="code" value="' + esc(d.code || '') + '" placeholder="例如 6257"></div><div><label>名稱</label><input name="name" value="' + esc(d.name || '') + '"></div></div>' +
       '<div class="jn-row"><div><label>進場價</label><input name="entry" inputmode="decimal" value="' + (d.entry != null ? d.entry : '') + '"></div><div><label>股數</label><input name="qty" inputmode="decimal" value="' + (d.qty != null ? d.qty : '') + '"></div></div>' +
-      '<div class="jn-row"><div><label>停損價</label><input name="stop" inputmode="decimal" value="' + (d.stop != null ? d.stop : '') + '"></div><div><label>訊號來源</label><select name="source">' + opt(SOURCES, d.source) + '</select></div></div>' +
+      '<div class="jn-row"><div><label>停損價（核心部位可不填）</label><input name="stop" inputmode="decimal" value="' + (d.stop != null ? d.stop : '') + '"></div><div><label>訊號來源</label><select name="source">' + opt(SOURCES, d.source) + '</select></div></div>' +
       '<label>情報局訊號類型（可不選）</label><select name="sigType"><option value="">—</option>' + opt(SIGS, d.sigType) + '</select>' +
       '<label>進場理由</label><textarea name="reason" maxlength="500">' + esc(d.reason || '') + '</textarea><div class="dc-calc"></div>' +
       '<h4>出場（還沒出場可以先空著）</h4><div class="jn-row"><div><label>出場日期</label><input type="date" name="exitDate" value="' + esc(d.exitDate || '') + '"></div><div><label>出場價</label><input name="exit" inputmode="decimal" value="' + (d.exit != null ? d.exit : '') + '"></div></div>' +
@@ -211,7 +213,7 @@ function discClient(API) {
     }
     function calc() {
       var v = read(), c = calcT(v), w = warns(v), s = settings();
-      f.querySelector('.dc-calc').innerHTML = (c.oneR != null ? '1R 金額：<b>$' + fmt(c.oneR) + '</b>（上限 $' + fmt(s.assets * s.riskPct / 100) + '）<br>3R 目標價：<b>' + fmt(c.target, 2) + '</b>　停損距離 ' + (c.stopPct != null ? c.stopPct.toFixed(1) + '%' : '-') + '　部位 $' + fmt(c.pos) : '填進場價、股數、停損價後自動計算') +
+      f.querySelector('.dc-calc').innerHTML = (c.oneR != null ? '1R 金額：<b>$' + fmt(c.oneR) + '</b>（上限 $' + fmt(s.assets * s.riskPct / 100) + '）<br>3R 目標價：<b>' + fmt(c.target, 2) + '</b>　停損距離 ' + (c.stopPct != null ? c.stopPct.toFixed(1) + '%' : '-') + '　部位 $' + fmt(c.pos) : (v.ttype === '核心' ? '核心部位：不設停損也可以，R 倍數不計算，損益照算' : '填停損價會自動算 1R 和 3R 目標價（可不填）')) +
         (c.done ? '<br>損益：' + pn(c.pnl) + '　R 倍數：' + rr(c.R) : '') + w.map(function (t) { return '<div class="dc-warn">⚠️ ' + esc(t) + '</div>'; }).join('');
     }
     f.addEventListener('input', calc);
@@ -221,9 +223,9 @@ function discClient(API) {
       if (a.dataset.a === 'close') { modal.hidden = true; return; }
       if (a.dataset.a === 'next') {
         var v = read(), err = f.querySelector('.jn-err');
-        if (!v.code || v.entry == null || !v.qty || v.stop == null) return (err.textContent = '請填股票、進場價、股數、停損價');
-        if (v.stop >= v.entry) return (err.textContent = '停損價要低於進場價');
-        if (x) return saveTrade(x.id, v);
+        if (!v.code || v.entry == null || !v.qty) return (err.textContent = '請填股票、進場價、股數');
+        if (v.stop != null && v.stop >= v.entry) return (err.textContent = '停損價要低於進場價（不設停損就空著）');
+        if (x || v.ttype === '核心') return saveTrade(x ? x.id : null, v);
         checklist(v);
       }
     });
@@ -231,22 +233,20 @@ function discClient(API) {
   }
   function checklist(v) {
     var s = settings(), c = calcT(v), cap = s.assets * s.riskPct / 100, open0 = trades().filter(function (x) { return !calcT(x.data).done; }).length;
-    var f = open('<h3>✅ 進場前 7 題檢查</h3><p class="jn-hint">全部完成才能存檔。</p>' +
+    var f = open('<h3>✅ 進場前 7 題檢查</h3><p class="jn-hint">給自己的提醒，勾不勾都可以存檔。</p>' +
       '<label class="dc-ck"><input type="checkbox" data-k="1"><span>1. 這筆是<b>' + esc(v.ttype) + '</b>（核心還是交易）？確認類型沒選錯</span></label>' +
-      '<div class="dc-ck"><span>2. 符合哪一條進場規則？<br><select data-k="2"><option value="">請選擇</option><option>拉回 5 日線</option><option>拉回 10 日線</option><option>量縮</option><option>突破樞紐點</option></select></span></div>' +
-      '<label class="dc-ck"><input type="checkbox" data-k="3"><span>3. 停損價 <b>' + fmt(v.stop, 2) + '</b>，虧損金額 <b>$' + fmt(c.oneR) + '</b>，1R 上限 $' + fmt(cap) + '　' + (c.oneR <= cap ? '<span class="dc-ok">✔ 在上限內</span>' : '<span class="dc-warn">超過上限</span>') + '</span></label>' +
-      '<label class="dc-ck"><input type="checkbox" data-k="4"><span>4. 盈虧比至少 1:3？3R 目標價 <b>' + fmt(c.target, 2) + '</b>，確定有這個空間</span></label>' +
+      '<div class="dc-ck"><span>2. 符合哪一條進場規則？<br><select data-k="2"><option value="">請選擇</option><option>拉回 5 日線</option><option>拉回 10 日線</option><option>量縮</option><option>突破樞紐點</option><option>破年線逢低加碼</option><option>其他</option></select></span></div>' +
+      (v.stop == null ? '<label class="dc-ck"><input type="checkbox" data-k="3"><span>3. 這筆沒設停損，確定嗎？</span></label>' : '<label class="dc-ck"><input type="checkbox" data-k="3"><span>3. 停損價 <b>' + fmt(v.stop, 2) + '</b>，虧損金額 <b>$' + fmt(c.oneR) + '</b>，1R 上限 $' + fmt(cap) + '　' + (c.oneR <= cap ? '<span class="dc-ok">✔ 在上限內</span>' : '<span class="dc-warn">超過上限</span>') + '</span></label>') +
+      '<label class="dc-ck"><input type="checkbox" data-k="4"><span>4. 盈虧比至少 1:3？' + (c.target != null ? '3R 目標價 <b>' + fmt(c.target, 2) + '</b>，確定有這個空間' : '') + '</span></label>' +
       '<div class="dc-ck"><span>5. 大盤現在是？<br><select data-k="5"><option value="">請選擇</option><option>修正中</option><option>追蹤日之後</option></select><span class="dc-m5"></span></span></div>' +
       '<div class="dc-ck"><span>6. 買完後持股會變成幾檔？（日誌裡持有中 ' + open0 + ' 筆）<br><input type="number" data-k="6" min="1" value="' + (open0 + 1) + '" style="width:90px"></span></div>' +
       '<label class="dc-ck"><input type="checkbox" data-k="7"><span>7. 停損條件單掛好了嗎？</span></label>' +
       warns(v).map(function (t) { return '<div class="dc-warn">⚠️ ' + esc(t) + '</div>'; }).join('') +
-      '<div class="jn-btns"><button type="button" data-a="back">← 回去修改</button><button type="button" class="main" data-a="save" disabled>存檔</button></div><div class="jn-err"></div>');
+      '<div class="jn-btns"><button type="button" data-a="back">← 回去修改</button><button type="button" class="main" data-a="save">存檔</button></div><div class="jn-err"></div>');
     var q = function (k) { return f.querySelector('[data-k="' + k + '"]'); };
     function check() {
       var mkt = q(5).value, bad5 = mkt === '修正中' && v.ttype !== '試單';
-      f.querySelector('.dc-m5').innerHTML = bad5 ? '<div class="dc-warn">大盤修正中只能試單，請回去把類型改成「試單」</div>' : '';
-      var ok = q(1).checked && q(2).value && q(3).checked && q(4).checked && mkt && !bad5 && +q(6).value >= 1 && q(7).checked;
-      f.querySelector('[data-a="save"]').disabled = !ok;
+      f.querySelector('.dc-m5').innerHTML = bad5 ? '<div class="dc-warn">提醒：大盤修正中，部位要不要小一點？</div>' : '';
     }
     f.addEventListener('input', check); f.addEventListener('change', check);
     f.addEventListener('click', function (ev) {
