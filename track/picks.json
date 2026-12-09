@@ -2468,5 +2468,67 @@
    "okVol": false,
    "above60": false
   }
+ ],
+ "20261209": [
+  {
+   "code": "2345",
+   "name": "智邦",
+   "mkt": "上市",
+   "industry": "通信網路業",
+   "close": 1660,
+   "yoy": 106.6,
+   "star": true,
+   "okUp": true,
+   "okVol": true,
+   "above60": false
+  },
+  {
+   "code": "3163",
+   "name": "波若威",
+   "mkt": "上櫃",
+   "industry": "通信網路業",
+   "close": 418.5,
+   "yoy": 45.83,
+   "star": false,
+   "okUp": false,
+   "okVol": true,
+   "above60": false
+  },
+  {
+   "code": "9958",
+   "name": "世紀鋼",
+   "mkt": "上市",
+   "industry": "鋼鐵工業",
+   "close": 59.3,
+   "yoy": 46.54,
+   "star": false,
+   "okUp": false,
+   "okVol": false,
+   "above60": false
+  },
+  {
+   "code": "9924",
+   "name": "福興",
+   "mkt": "上市",
+   "industry": "居家生活",
+   "close": 36.85,
+   "yoy": 16.750766538508596,
+   "star": false,
+   "okUp": false,
+   "okVol": false,
+   "above60": false
+  },
+  {
+   "code": "5478",
+   "name": "智冠",
+   "mkt": "上櫃",
+   "industry": "文化創意業",
+   "close": 96.6,
+   "yoy": 3.722013200448317,
+   "star": false,
+   "okUp": false,
+   "okVol": false,
+   "above60": true
+  }
  ]
 }
