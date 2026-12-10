@@ -2530,5 +2530,43 @@
    "okVol": false,
    "above60": true
   }
+ ],
+ "20261210": [
+  {
+   "code": "9921",
+   "name": "巨大",
+   "mkt": "上市",
+   "industry": "運動休閒",
+   "close": 80.8,
+   "yoy": 2.35,
+   "star": false,
+   "okUp": false,
+   "okVol": false,
+   "above60": false
+  },
+  {
+   "code": "2207",
+   "name": "和泰車",
+   "mkt": "上市",
+   "industry": "汽車工業",
+   "close": 530,
+   "yoy": 36.9,
+   "star": false,
+   "okUp": false,
+   "okVol": false,
+   "above60": true
+  },
+  {
+   "code": "2731",
+   "name": "雄獅",
+   "mkt": "上市",
+   "industry": "觀光餐旅",
+   "close": 133,
+   "yoy": 6,
+   "star": false,
+   "okUp": false,
+   "okVol": false,
+   "above60": false
+  }
  ]
 }
