@@ -1,5 +1,5 @@
 {
- "at": "2026-12-11T15:41:32.048Z",
+ "at": "2026-12-11T22:17:43.684Z",
  "list": [
   {
    "code": "00981A",
@@ -15,9 +15,8 @@
   },
   {
    "code": "00991A",
-   "ok": true,
-   "date": "20261211",
-   "n": 50
+   "ok": false,
+   "error": "Unexpected token '<', \"<!DOCTYPE \"... is not valid JSON"
   },
   {
    "code": "00406A",
