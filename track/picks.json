@@ -2569,5 +2569,19 @@
    "above60": false
   }
  ],
- "20261211": []
+ "20261211": [],
+ "20261214": [
+  {
+   "code": "2105",
+   "name": "正新",
+   "mkt": "上市",
+   "industry": "橡膠工業",
+   "close": 29.3,
+   "yoy": 10.825463040598205,
+   "star": false,
+   "okUp": false,
+   "okVol": false,
+   "above60": false
+  }
+ ]
 }
