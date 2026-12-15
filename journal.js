@@ -108,6 +108,7 @@ function journalClient(API) {
       p.mv = px == null ? null : px * p.qty * (p.market === 'US' ? (fxNow || 0) : 1);
       p.sellCost = p.mv == null || p.market !== 'TW' ? 0 : (function (f) { return f.fee + f.tax; })(feeOf('TW', 'sell', px, p.qty, false, p.code));
       p.upnl = p.mv == null ? null : p.mv - p.cost - p.sellCost; p.upct = p.upnl == null ? null : p.upnl / p.cost * 100;
+      if (p.market === 'US' && px != null) { p.usPnl = px * p.qty - p.costLocal; p.usPct = p.usPnl / p.costLocal * 100; }
     });
     var mv = hold.reduce(function (a, p) { return a + (p.mv || 0); }, 0);
     return { cash: cash, invested: invested, dividends: dividends, hold: hold, realized: realized, mv: mv, total: cash + mv, fxNow: fxNow };
@@ -264,7 +265,7 @@ function journalClient(API) {
     h += '<h2>目前庫存 <span class="count">' + r.hold.length + ' 檔' + (r.fxNow ? '・美元匯率 ' + r.fxNow.toFixed(2) : '') + '</span></h2>';
     h += r.hold.length ? '<div class="scroll"><table class="compact"><thead><tr><th>股票</th><th>股數</th><th>均價</th><th>現價</th><th>市值（台幣）</th><th>未實現</th><th>報酬率</th><th>停利／停損</th><th>比重</th></tr></thead><tbody>' +
       r.hold.sort(function (a, b) { return (b.mv || 0) - (a.mv || 0); }).map(function (p) {
-        return '<tr><td class="nm"><button class="jn-edit" data-pos="' + p.market + ':' + esc(p.code) + '" title="修改">✏️</button>' + esc(p.code) + ' ' + esc(p.name || '') + (p.market === 'US' ? '<span class="tag">美</span>' : '') + '</td><td>' + fmt(p.qty) + '</td><td>' + fmt(p.avg, 2) + (p.adjAvg != null ? '<br><span class="jn-hint" title="把這次持股期間賣出賺／賠的錢算進成本後的均價">扣已實現 ' + fmt(p.adjAvg, 2) + '</span>' : '') + '</td><td>' + (p.price == null ? '-' : fmt(p.price, 2)) + '</td><td>' + (p.mv == null ? '-' : fmt(p.mv)) + '</td><td>' + (p.upnl == null ? '-' : pn(p.upnl)) + '</td><td>' + pct(p.upct) + '</td><td class="jn-note">' + tpsl(p) + '</td><td>' + (p.mv ? (p.mv / Math.max(r.total, r.mv) * 100).toFixed(1) + '%' : '-') + '</td></tr>';
+        return '<tr><td class="nm"><button class="jn-edit" data-pos="' + p.market + ':' + esc(p.code) + '" title="修改">✏️</button>' + esc(p.code) + ' ' + esc(p.name || '') + (p.market === 'US' ? '<span class="tag">美</span>' : '') + '</td><td>' + fmt(p.qty) + '</td><td>' + fmt(p.avg, 2) + (p.adjAvg != null ? '<br><span class="jn-hint" title="把這次持股期間賣出賺／賠的錢算進成本後的均價">扣已實現 ' + fmt(p.adjAvg, 2) + '</span>' : '') + '</td><td>' + (p.price == null ? '-' : fmt(p.price, 2)) + '</td><td>' + (p.mv == null ? '-' : fmt(p.mv)) + '</td><td>' + (p.upnl == null ? '-' : pn(p.upnl)) + (p.usPnl != null ? '<br><span class="jn-hint" title="不含匯率變動，跟券商 App 的美元損益對得起來">美元 ' + (p.usPnl >= 0 ? '+' : '') + fmt(p.usPnl, 2) + '</span>' : '') + '</td><td>' + pct(p.upct) + (p.usPct != null ? '<br><span class="jn-hint">美元 ' + pct(p.usPct) + '</span>' : '') + '</td><td class="jn-note">' + tpsl(p) + '</td><td>' + (p.mv ? (p.mv / Math.max(r.total, r.mv) * 100).toFixed(1) + '%' : '-') + '</td></tr>';
       }).join('') + '</tbody></table></div>' : '<p class="empty">還沒有庫存，按「＋ 記一筆交易」開始</p>';
     h += eqHtml();
     h += plansSection(r);
@@ -298,7 +299,7 @@ function journalClient(API) {
         dts.slice(0, 30).map(function (x) { var p = dtPnl(x); return '<tr><td class="jn-ops"><button class="jn-edit" data-id="' + x.id + '">✏️</button><button class="jn-del" data-id="' + x.id + '">刪除</button></td><td>' + x.date.slice(5).replace('-', '/') + '</td><td class="nm">' + esc(x.code) + ' ' + esc(x.name || '') + '</td><td>' + (x.daytrade === 2 ? '先賣後買' : '先買後賣') + '</td><td>' + fmt(x.price, 2) + '</td><td>' + fmt(x.sell, 2) + '</td><td>' + fmt(x.qty) + '</td><td>' + fmt((x.fee || 0) + (x.tax || 0)) + '</td><td>' + pn(p) + '<span class="tag">' + pct(p / (x.price * x.qty) * 100) + '</span></td></tr>'; }).join('') + '</tbody></table></div>';
     }
     h += '<h2>交易紀錄 <span class="count">' + E.length + ' 筆</span></h2>' + (rows ? '<div class="scroll"><table class="compact"><thead><tr><th></th><th>日期</th><th>種類</th><th>股票</th><th>價格 × 數量／金額</th><th>手續費＋稅</th><th>理由／心得</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<p class="empty">還沒有紀錄</p>');
-    h += '<p class="jn-hint">損益含手續費和交易稅（自動計算，費率可按「⚙️ 手續費調整」改），賣出可以指定賣的是哪一筆；美股以交易當時匯率換算成台幣成本，市值用目前匯率。現價每分鐘更新，台股盤後以收盤價為準。資料只有你自己看得到。</p>';
+    h += '<p class="jn-hint">損益含手續費和交易稅（自動計算，費率可按「⚙️ 手續費調整」改），賣出可以指定賣的是哪一筆；美股以交易當時匯率換算成台幣成本，市值用目前匯率，所以台幣損益會包含匯差；下面小字「美元」是不含匯差的損益，跟券商 App 對得起來。現價每分鐘更新，台股盤後以收盤價為準。資料只有你自己看得到。</p>';
     root.innerHTML = h;
     drawCharts(r, ++gen);
     drawEquity(gen);
