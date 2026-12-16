@@ -2584,5 +2584,103 @@
    "above60": false
   }
  ],
- "20261215": []
+ "20261215": [],
+ "20261216": [
+  {
+   "code": "3702",
+   "name": "大聯大",
+   "mkt": "上市",
+   "industry": "電子通路業",
+   "close": 83.2,
+   "yoy": 86.96874895215487,
+   "star": true,
+   "okUp": true,
+   "okVol": true,
+   "above60": false
+  },
+  {
+   "code": "4919",
+   "name": "新唐",
+   "mkt": "上市",
+   "industry": "半導體業",
+   "close": 101.5,
+   "yoy": 43.996854635487495,
+   "star": true,
+   "okUp": true,
+   "okVol": true,
+   "above60": false
+  },
+  {
+   "code": "3715",
+   "name": "定穎投控",
+   "mkt": "上市",
+   "industry": "電子零組件業",
+   "close": 159.5,
+   "yoy": 122.2531622923555,
+   "star": false,
+   "okUp": false,
+   "okVol": true,
+   "above60": true
+  },
+  {
+   "code": "6526",
+   "name": "達發",
+   "mkt": "上市",
+   "industry": "半導體業",
+   "close": 758,
+   "yoy": 58.5609195521098,
+   "star": false,
+   "okUp": true,
+   "okVol": false,
+   "above60": true
+  },
+  {
+   "code": "1519",
+   "name": "華城",
+   "mkt": "上市",
+   "industry": "電機機械",
+   "close": 531,
+   "yoy": 33.36427393261259,
+   "star": false,
+   "okUp": true,
+   "okVol": false,
+   "above60": false
+  },
+  {
+   "code": "6290",
+   "name": "良維",
+   "mkt": "上櫃",
+   "industry": "電子零組件業",
+   "close": 173,
+   "yoy": 13.031462757247127,
+   "star": false,
+   "okUp": false,
+   "okVol": false,
+   "above60": false
+  },
+  {
+   "code": "4906",
+   "name": "正文",
+   "mkt": "上市",
+   "industry": "通信網路業",
+   "close": 31.65,
+   "yoy": 52.70493478412808,
+   "star": false,
+   "okUp": false,
+   "okVol": false,
+   "above60": false
+  },
+  {
+   "code": "3533",
+   "name": "嘉澤",
+   "mkt": "上市",
+   "industry": "電子零組件業",
+   "close": 1570,
+   "yoy": 15.110000511709622,
+   "star": false,
+   "okUp": false,
+   "okVol": false,
+   "above60": false
+  }
+ ]
 }
