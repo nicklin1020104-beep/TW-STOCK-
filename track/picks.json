@@ -2733,6 +2733,42 @@
    "above60": false
   },
   {
+   "code": "3293",
+   "name": "鈊象",
+   "mkt": "上櫃",
+   "industry": "文化創意業",
+   "close": 819,
+   "yoy": 20.43440650542539,
+   "star": false,
+   "okUp": true,
+   "okVol": false,
+   "above60": true
+  },
+  {
+   "code": "3324",
+   "name": "雙鴻",
+   "mkt": "上櫃",
+   "industry": "其他電子業",
+   "close": 863,
+   "yoy": 71.31986799846784,
+   "star": false,
+   "okUp": false,
+   "okVol": false,
+   "above60": false
+  },
+  {
+   "code": "5340",
+   "name": "建榮",
+   "mkt": "上櫃",
+   "industry": "電子零組件業",
+   "close": 70.6,
+   "yoy": 63.79008429973018,
+   "star": false,
+   "okUp": false,
+   "okVol": false,
+   "above60": false
+  },
+  {
    "code": "2211",
    "name": "長榮鋼",
    "mkt": "上市",
