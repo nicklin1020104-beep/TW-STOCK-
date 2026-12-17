@@ -2682,5 +2682,103 @@
    "okVol": false,
    "above60": false
   }
+ ],
+ "20261217": [
+  {
+   "code": "2027",
+   "name": "大成鋼",
+   "mkt": "上市",
+   "industry": "鋼鐵工業",
+   "close": 47.3,
+   "yoy": 63.17632233680038,
+   "star": true,
+   "okUp": true,
+   "okVol": true,
+   "above60": false
+  },
+  {
+   "code": "2618",
+   "name": "長榮航",
+   "mkt": "上市",
+   "industry": "航運業",
+   "close": 45.6,
+   "yoy": 26.607121803556385,
+   "star": false,
+   "okUp": false,
+   "okVol": true,
+   "above60": true
+  },
+  {
+   "code": "2633",
+   "name": "台灣高鐵",
+   "mkt": "上市",
+   "industry": "航運業",
+   "close": 25.45,
+   "yoy": 6.413679526562195,
+   "star": false,
+   "okUp": false,
+   "okVol": true,
+   "above60": false
+  },
+  {
+   "code": "4526",
+   "name": "東台",
+   "mkt": "上市",
+   "industry": "電機機械",
+   "close": 36.5,
+   "yoy": 113.53895562390669,
+   "star": false,
+   "okUp": false,
+   "okVol": true,
+   "above60": false
+  },
+  {
+   "code": "2211",
+   "name": "長榮鋼",
+   "mkt": "上市",
+   "industry": "鋼鐵工業",
+   "close": 76,
+   "yoy": 14.148210243943332,
+   "star": false,
+   "okUp": false,
+   "okVol": false,
+   "above60": false
+  },
+  {
+   "code": "7786",
+   "name": "東方風能",
+   "mkt": "上市",
+   "industry": "綠能環保",
+   "close": 97,
+   "yoy": 10.066393958971402,
+   "star": false,
+   "okUp": false,
+   "okVol": false,
+   "above60": false
+  },
+  {
+   "code": "9911",
+   "name": "櫻花",
+   "mkt": "上市",
+   "industry": "居家生活",
+   "close": 78.1,
+   "yoy": 11.796791443850267,
+   "star": false,
+   "okUp": false,
+   "okVol": false,
+   "above60": false
+  },
+  {
+   "code": "1110",
+   "name": "東泥",
+   "mkt": "上市",
+   "industry": "水泥工業",
+   "close": 14,
+   "yoy": 20.50023330889145,
+   "star": false,
+   "okUp": false,
+   "okVol": false,
+   "above60": false
+  }
  ]
 }
