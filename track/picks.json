@@ -2817,5 +2817,43 @@
    "above60": false
   }
  ],
- "20261218": []
+ "20261218": [],
+ "20261221": [
+  {
+   "code": "6152",
+   "name": "百一",
+   "mkt": "上市",
+   "industry": "通信網路業",
+   "close": 17.9,
+   "yoy": 41.92356860504162,
+   "star": true,
+   "okUp": true,
+   "okVol": true,
+   "above60": true
+  },
+  {
+   "code": "2610",
+   "name": "華航",
+   "mkt": "上市",
+   "industry": "航運業",
+   "close": 21.9,
+   "yoy": 27.74883475870645,
+   "star": false,
+   "okUp": false,
+   "okVol": true,
+   "above60": true
+  },
+  {
+   "code": "2923",
+   "name": "鼎固-KY",
+   "mkt": "上市",
+   "industry": "建材營造",
+   "close": 30.5,
+   "yoy": 172.4842293793191,
+   "star": false,
+   "okUp": false,
+   "okVol": false,
+   "above60": true
+  }
+ ]
 }
