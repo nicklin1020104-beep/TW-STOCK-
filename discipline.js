@@ -60,7 +60,8 @@ function discClient(API) {
       var page = document.querySelector('.page[data-p="' + pg + '"]'); if (!page) return;
       page.querySelectorAll('table tbody tr').forEach(function (tr) {
         var a = tr.querySelector('a[href*="tw.stock.yahoo.com/quote/"]'); if (!a) return;
-        var m = a.getAttribute('href').match(/quote[/]([0-9A-Z]+)(?:[.]TWO?)?(?:[/?#]|$)/); // 主動ETF 的連結沒有 .TW if (!m) return;
+        var m = a.getAttribute('href').match(/quote[/]([0-9A-Z]+)(?:[.]TWO?)?(?:[/?#]|$)/); // 主動ETF 的連結沒有 .TW
+        if (!m) return;
         var b = tr.querySelector('.dc-rec');
         if (!b) { b = document.createElement('span'); b.className = 'tag dc-rec'; b.dataset.code = m[1]; b.dataset.pg = pg; (a.closest('td') || a.parentNode).appendChild(b); }
         var done = !!(date && recorded(date, m[1])), txt = done ? '✓ 已記錄' : '＋記錄';
@@ -154,8 +155,9 @@ function discClient(API) {
     var oneR = risk != null && d.qty ? risk * d.qty : null;
     var target = risk != null ? d.entry + 3 * risk : null;
     var done = d.exit != null && d.exit !== '' && isFinite(d.exit);
-    var pnl = done ? (d.exit - d.entry) * d.qty : null;
-    return { oneR: oneR, target: target, pnl: pnl, R: done && oneR ? pnl / oneR : null, done: done, stopPct: risk != null && d.entry ? risk / d.entry * 100 : null, pos: d.entry && d.qty ? d.entry * d.qty : null };
+    var xq = d.exitQty > 0 && d.exitQty < d.qty ? d.exitQty : d.qty; // 分批出場：只算這次賣的股數
+    var pnl = done ? (d.exit - d.entry) * xq : null;
+    return { oneR: oneR, target: target, pnl: pnl, R: done && oneR ? pnl / (risk * xq) : null, done: done, stopPct: risk != null && d.entry ? risk / d.entry * 100 : null, pos: d.entry && d.qty ? d.entry * d.qty : null };
   }
   function warns(d) {
     var s = settings(), c = calcT(d), w = [], cap = s.assets * s.riskPct / 100;
@@ -204,17 +206,18 @@ function discClient(API) {
       '<label>情報局訊號類型（可不選）</label><select name="sigType"><option value="">—</option>' + opt(SIGS, d.sigType) + '</select>' +
       '<label>進場理由</label><textarea name="reason" maxlength="500">' + esc(d.reason || '') + '</textarea><div class="dc-calc"></div>' +
       '<h4>出場（還沒出場可以先空著）</h4><div class="jn-row"><div><label>出場日期</label><input type="date" name="exitDate" value="' + esc(d.exitDate || '') + '"></div><div><label>出場價</label><input name="exit" inputmode="decimal" value="' + (d.exit != null ? d.exit : '') + '"></div></div>' +
+      '<label>出場股數（空著＝全部賣掉）</label><input name="exitQty" inputmode="decimal" value="' + (d.exitQty != null ? d.exitQty : '') + '" placeholder="全部">' +
       '<label>有沒有照規則</label><select name="followed"><option value="">—</option>' + opt(['是', '否'], d.followed) + '</select>' +
       '<label>檢討</label><textarea name="review" maxlength="500">' + esc(d.review || '') + '</textarea>' +
       '<div class="jn-btns"><button type="button" data-a="close">取消</button><button type="button" class="main" data-a="next">' + (x ? '儲存' : '下一步：進場檢查 →') + '</button></div><div class="jn-err"></div>');
     var num = function (k) { var v = parseFloat(f[k].value); return isFinite(v) ? v : null; };
     function read() {
-      return { entryDate: f.entryDate.value, ttype: f.ttype.value, code: f.code.value.trim().toUpperCase(), name: f.name.value.trim(), entry: num('entry'), qty: num('qty'), stop: num('stop'), source: f.source.value, sigType: f.sigType.value, reason: f.reason.value, exitDate: f.exitDate.value, exit: num('exit'), followed: f.followed.value, review: f.review.value, check: d.check || null };
+      return { entryDate: f.entryDate.value, ttype: f.ttype.value, code: f.code.value.trim().toUpperCase(), name: f.name.value.trim(), entry: num('entry'), qty: num('qty'), stop: num('stop'), source: f.source.value, sigType: f.sigType.value, reason: f.reason.value, exitDate: f.exitDate.value, exit: num('exit'), exitQty: num('exitQty'), followed: f.followed.value, review: f.review.value, check: d.check || null };
     }
     function calc() {
       var v = read(), c = calcT(v), w = warns(v), s = settings();
       f.querySelector('.dc-calc').innerHTML = (c.oneR != null ? '1R 金額：<b>$' + fmt(c.oneR) + '</b>（上限 $' + fmt(s.assets * s.riskPct / 100) + '）<br>3R 目標價：<b>' + fmt(c.target, 2) + '</b>　停損距離 ' + (c.stopPct != null ? c.stopPct.toFixed(1) + '%' : '-') + '　部位 $' + fmt(c.pos) : (v.ttype === '核心' ? '核心部位：不設停損也可以，R 倍數不計算，損益照算' : '填停損價會自動算 1R 和 3R 目標價（可不填）')) +
-        (c.done ? '<br>損益：' + pn(c.pnl) + '　R 倍數：' + rr(c.R) : '') + w.map(function (t) { return '<div class="dc-warn">⚠️ ' + esc(t) + '</div>'; }).join('');
+        (c.done ? '<br>損益：' + pn(c.pnl) + '　R 倍數：' + rr(c.R) + (v.exitQty > 0 && v.exitQty < v.qty ? '<br>這次賣 <b>' + fmt(v.exitQty) + '</b> 股，剩下 <b>' + fmt(v.qty - v.exitQty) + '</b> 股會留成一筆「持有中」' : '') : '') + w.map(function (t) { return '<div class="dc-warn">⚠️ ' + esc(t) + '</div>'; }).join('');
     }
     f.addEventListener('input', calc);
     f.code.addEventListener('change', function () { stocks().then(function (sj) { var s = sj.list[f.code.value.trim().toUpperCase()]; if (s && !f.name.value) { f.name.value = s.n; } }); });
@@ -225,6 +228,8 @@ function discClient(API) {
         var v = read(), err = f.querySelector('.jn-err');
         if (!v.code || v.entry == null || !v.qty) return (err.textContent = '請填股票、進場價、股數');
         if (v.stop != null && v.stop >= v.entry) return (err.textContent = '停損價要低於進場價（不設停損就空著）');
+        if (v.exitQty != null && v.exit == null) return (err.textContent = '有填出場股數，請一起填出場價');
+        if (v.exitQty != null && !(v.exitQty > 0 && v.exitQty <= v.qty)) return (err.textContent = '出場股數要在 1 到 ' + fmt(v.qty) + ' 股之間');
         if (x || v.ttype === '核心') return saveTrade(x ? x.id : null, v);
         checklist(v);
       }
@@ -255,11 +260,28 @@ function discClient(API) {
       if (a.dataset.a === 'save') { v.check = { type: v.ttype, rule: q(2).value, market: q(5).value, holdings: +q(6).value, at: today() }; saveTrade(null, v); }
     });
   }
+  var saving = false;
   function saveTrade(id, v) {
-    api('/api/disc/save', { id: id || undefined, kind: 'trade', data: v }).then(function (j) {
-      if (j.error) { var e = modal.querySelector('.jn-err'); if (e) e.textContent = j.error; return; }
+    if (saving) return; saving = true;
+    // 只賣一部分：這筆變成「已出場」的股數，剩下的另存一筆「持有中」
+    var rest = null, part = v.exit != null && v.exitQty > 0 && v.exitQty < v.qty;
+    if (part) {
+      rest = JSON.parse(JSON.stringify(v));
+      rest.qty = +(v.qty - v.exitQty).toFixed(6); rest.exitDate = ''; rest.exit = null; rest.followed = ''; rest.review = '';
+      delete rest.exitQty; v.qty = v.exitQty;
+    }
+    delete v.exitQty;
+    var post = function (i, d) { return api('/api/disc/save', { id: i || undefined, kind: 'trade', data: d }).then(function (j) { if (j.error) throw new Error(j.error); return j; }); };
+    var restId = null;
+    (rest ? post(null, rest).then(function (j) { restId = j.id; }) : Promise.resolve()).then(function () { return post(id, v); }).then(function (j) {
       if (id) items.forEach(function (x) { if (x.id === id) x.data = v; }); else items.push({ id: j.id, kind: 'trade', data: v });
-      modal.hidden = true; render();
+      if (rest) items.push({ id: restId, kind: 'trade', data: rest });
+      saving = false; modal.hidden = true; render();
+    }).catch(function (err) {
+      saving = false;
+      if (restId) api('/api/disc/delete', { id: restId }); // 後半沒存成功，把剛建的剩餘部位收回，避免股數重複
+      if (rest) { v.exitQty = v.qty; v.qty = +(v.qty + rest.qty).toFixed(6); }
+      var e = modal.querySelector('.jn-err'); if (e) e.textContent = err.message || '儲存失敗，請再試一次';
     });
   }
 
