@@ -2870,5 +2870,31 @@
    "okVol": true,
    "above60": null
   }
+ ],
+ "20261224": [
+  {
+   "code": "2105",
+   "name": "正新",
+   "mkt": "上市",
+   "industry": "橡膠工業",
+   "close": 29.95,
+   "yoy": 10.825463040598205,
+   "star": true,
+   "okUp": true,
+   "okVol": true,
+   "above60": true
+  },
+  {
+   "code": "3715",
+   "name": "定穎投控",
+   "mkt": "上市",
+   "industry": "電子零組件業",
+   "close": 159.5,
+   "yoy": 122.2531622923555,
+   "star": false,
+   "okUp": false,
+   "okVol": true,
+   "above60": true
+  }
  ]
 }
