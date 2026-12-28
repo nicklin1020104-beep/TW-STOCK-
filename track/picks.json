@@ -2896,5 +2896,31 @@
    "okVol": true,
    "above60": true
   }
+ ],
+ "20261228": [
+  {
+   "code": "8422",
+   "name": "可寧衛*",
+   "mkt": "上市",
+   "industry": "綠能環保",
+   "close": 23.2,
+   "yoy": 222.9749114248381,
+   "star": false,
+   "okUp": false,
+   "okVol": false,
+   "above60": false
+  },
+  {
+   "code": "3653",
+   "name": "健策",
+   "mkt": "上市",
+   "industry": "電子零組件業",
+   "close": 5120,
+   "yoy": 103.92656325212158,
+   "star": false,
+   "okUp": false,
+   "okVol": false,
+   "above60": false
+  }
  ]
 }
