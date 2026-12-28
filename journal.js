@@ -935,13 +935,20 @@ function journalClient(API) {
     var at = document.querySelector('.roast:not(.jn-today)');
     if (at) at.after(el); else root.prepend(el);
   }
+  // 總資產（現金＋股票）給「交易日誌」的 1R、新倉上限用；有股票還沒抓到價格就先不更新
+  function tellTotal() {
+    var r = E.length ? calc() : null, ok = r && r.total > 0 && r.hold.every(function (p) { return p.mv != null && (p.market !== 'US' || r.fxNow); });
+    if (r && !ok && r.total > 0) return;
+    window.__jnTotal = ok ? { total: Math.round(r.total), cash: Math.round(r.cash), mv: Math.round(r.mv) } : null;
+    document.dispatchEvent(new Event('jn-total'));
+  }
   function reload() {
     return api('/api/journal').then(function (j) {
       if (j.error) { root.innerHTML = '<p class="empty">' + esc(j.error) + '</p>'; return; }
       S = j.settings; if (window.__feeCalcPrefill) window.__feeCalcPrefill(S); P = j.plans || []; planErr = j.planErr || null; E = (j.entries || []).map(function (e) { if (e.kind === 'buy' && e.date === '2000-01-01') e.kind = 'holding'; return e; }); // 原有持股
       var r = calc(), syms = r.hold.map(sym).concat(tradeSyms(), ['^TWII']); if (E.some(function (p) { return p.market === 'US'; })) syms.push('USDTWD=X');
       Q = {}; render();
-      return quotes(syms).then(function () { render(); daySum(); });
+      return quotes(syms).then(function () { render(); daySum(); tellTotal(); });
     });
   }
   function start() {
@@ -959,6 +966,7 @@ function journalClient(API) {
     var keep = {}; syms.forEach(function (s) { if (Q[s]) keep[s] = Q[s]; delete Q[s]; });
     quotes(syms).then(function () {
       Object.keys(keep).forEach(function (s) { if (!Q[s]) Q[s] = keep[s]; }); // 這次沒抓到就先留著上一次的
+      tellTotal();
       if (JSON.stringify(syms.map(function (s) { return Q[s] && Q[s].price; })) === before) return;
       var pg = root.closest('.page');
       if (pg && !pg.hidden) render();

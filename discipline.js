@@ -13,7 +13,7 @@ function renderTradesPage() {
     '<div class="dc dc-trades"><p class="empty">載入中…</p></div>';
 }
 
-const DISC_CSS = `.dc .dc-sell{font:inherit;font-size:13px;font-weight:700;padding:4px 12px;margin-right:4px;border-radius:999px;border:0;background:var(--fg);color:var(--bg);cursor:pointer}.dc tr.dc-leg td{font-size:13px;border-top:0}.dc tr.dc-leg td.nm{color:var(--mute);font-weight:400}html.anon .page[data-p="picks"]>:not(.lock-card),html.anon .page[data-p="trades"]>:not(.lock-card){display:none}
+const DISC_CSS = `.dc-tot{font-size:20px}.dc .dc-link{border:0;background:none;padding:0;font:inherit;color:var(--accent);cursor:pointer;text-decoration:underline}.dc .dc-sell{font:inherit;font-size:13px;font-weight:700;padding:4px 12px;margin-right:4px;border-radius:999px;border:0;background:var(--fg);color:var(--bg);cursor:pointer}.dc tr.dc-leg td{font-size:13px;border-top:0}.dc tr.dc-leg td.nm{color:var(--mute);font-weight:400}html.anon .page[data-p="picks"]>:not(.lock-card),html.anon .page[data-p="trades"]>:not(.lock-card){display:none}
 .tag.dc-rec{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--mute);font-size:11px;font-weight:700;cursor:pointer;vertical-align:1px;white-space:nowrap}.tag.dc-rec:hover{color:var(--fg);border-color:var(--fg)}.tag.dc-rec.done{color:#16a34a;border-color:#16a34a;background:none;cursor:default}
 #dc-modal{position:fixed;inset:0;z-index:1150;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}#dc-modal[hidden]{display:none}@media (min-width:641px){#dc-modal{align-items:center}}
 .dc-warn{color:#d0312d;font-weight:700;font-size:13.5px;margin:4px 0}.dc-ok{color:#16a34a;font-size:13.5px}.dc-calc{background:var(--card);border-radius:12px;padding:10px 12px;margin:10px 0;font-size:14px;line-height:1.8}
@@ -42,7 +42,8 @@ function discClient(API) {
   function today() { return new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10); }
   function picks() { return items.filter(function (x) { return x.kind === 'pick'; }); }
   function trades() { return items.filter(function (x) { return x.kind === 'trade'; }); }
-  function settings() { var s = items.filter(function (x) { return x.kind === 'settings'; })[0]; return s ? s.data : DEF; }
+  function settings() { var s = items.filter(function (x) { return x.kind === 'settings'; })[0], d = s ? s.data : DEF, live = window.__jnTotal; // 預設跟「我的日誌」的總資產連動；選了自己填（manual）或還沒記帳，才用填的數字
+    return { assets: live && !d.manual ? live.total : d.assets, riskPct: d.riskPct, manual: !!d.manual, auto: !!(live && !d.manual), own: d.assets }; }
   function stocks() { if (SJ) return Promise.resolve(SJ); return fetch('/TW-STOCK-/stocks.json?_=' + Date.now()).then(function (r) { return r.json(); }).then(function (j) { SJ = j; return j; }); }
   function load() {
     if (!token()) return Promise.resolve();
@@ -188,7 +189,10 @@ function discClient(API) {
     var aw = avg(wins), al = avg(loss), fol = ex.filter(function (x) { return x.d.followed === '是' || x.d.followed === '否'; });
     var bySrc = function (src) { return avg(ex.filter(function (x) { return x.d.source === src && x.c.R != null; }).map(function (x) { return x.c.R; })); };
     var h = '<h2>🧭 交易日誌 <span class="count">每一筆都算 R 倍數，看出自己的期望值</span></h2>' +
-      '<div class="dc-set"><div><label>總資產</label><input data-set="assets" inputmode="decimal" value="' + s.assets + '"></div><div><label>每筆風險 %</label><input data-set="riskPct" inputmode="decimal" value="' + s.riskPct + '"></div>' +
+      '<div class="dc-set">' + (s.auto
+        ? '<div><label>總資產（跟我的日誌連動）</label><b class="dc-tot">$' + fmt(s.assets) + '</b><div class="sub">現金 $' + fmt(window.__jnTotal.cash) + ' ＋ 股票 $' + fmt(window.__jnTotal.mv) + '　<button type="button" class="dc-link" data-dc="as-manual">改成自己填</button></div></div>'
+        : '<div><label>總資產</label><input data-set="assets" inputmode="decimal" value="' + s.assets + '">' + (window.__jnTotal ? '<div class="sub"><button type="button" class="dc-link" data-dc="as-auto">跟我的日誌連動</button></div>' : '') + '</div>') +
+      '<div><label>每筆風險 %</label><input data-set="riskPct" inputmode="decimal" value="' + s.riskPct + '"></div>' +
       '<div class="dc-lim">1R 上限：<b>$' + fmt(s.assets * s.riskPct / 100) + '</b><br>單一新倉上限：<b>$' + fmt(s.assets * 0.1) + '</b></div><button type="button" class="push-enable push-small" data-dc="save-set">儲存設定</button></div>' +
       '<div class="jn-acts"><button type="button" class="main" data-dc="new-trade">＋ 新增交易</button><button type="button" data-dc="csv-trades">⬇️ 匯出 CSV</button></div>' +
       '<div class="jn-cards"><div><b>' + ex.length + ' 筆</b><span>已出場</span></div><div><b>' + (ex.length ? Math.round(winN / ex.length * 100) + '%' : '-') + '</b><span>勝率</span></div><div><b>' + rr(aw) + '</b><span>平均獲利</span></div><div><b>' + rr(al) + '</b><span>平均虧損</span></div>' +
@@ -355,10 +359,11 @@ function discClient(API) {
     if (t.dataset.dc === 'new-trade') tradeForm();
     if (t.dataset.dc === 'csv-picks') csvPicks();
     if (t.dataset.dc === 'csv-trades') csvTrades();
-    if (t.dataset.dc === 'save-set') {
-      var box = t.closest('.dc-set'), a = parseFloat(box.querySelector('[data-set="assets"]').value), p = parseFloat(box.querySelector('[data-set="riskPct"]').value);
+    if (t.dataset.dc === 'save-set' || t.dataset.dc === 'as-manual' || t.dataset.dc === 'as-auto') {
+      var box = t.closest('.dc-set'), cur = settings(), ain = box.querySelector('[data-set="assets"]'), p = parseFloat(box.querySelector('[data-set="riskPct"]').value);
+      var a = t.dataset.dc === 'as-manual' ? cur.assets : ain && t.dataset.dc === 'save-set' ? parseFloat(ain.value) : cur.own;
       if (!(a > 0) || !(p > 0 && p <= 100)) return alert('請輸入正確的總資產和風險 %');
-      var data = { assets: a, riskPct: p };
+      var data = { assets: a, riskPct: p, manual: t.dataset.dc === 'as-manual' ? true : t.dataset.dc === 'as-auto' ? false : cur.manual };
       api('/api/disc/save', { kind: 'settings', data: data }).then(function (j) { if (j.error) return alert(j.error); items = items.filter(function (x) { return x.kind !== 'settings'; }); items.push({ id: j.id, kind: 'settings', data: data }); render(); });
     }
     var byId = function (id) { return items.filter(function (i) { return i.id == id; })[0]; };
@@ -380,6 +385,8 @@ function discClient(API) {
   var tm = null;
   new MutationObserver(function () { clearTimeout(tm); tm = setTimeout(markAll, 400); }).observe(document.body, { childList: true, subtree: true });
   stocks().then(function () { markAll(); });
+  // 我的日誌的總資產變了就跟著更新；正在輸入時先不重畫
+  document.addEventListener('jn-total', function () { var b = document.querySelector('.dc-trades'), ae = document.activeElement; if (loaded && b && !(ae && ae.tagName === 'INPUT' && b.contains(ae))) renderTrades(); });
   window.__discReload = function () { loaded = false; load(); };
   if (token()) load(); else render();
 }
