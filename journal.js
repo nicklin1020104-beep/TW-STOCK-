@@ -956,8 +956,9 @@ function journalClient(API) {
     if (!loaded || document.hidden || !E.length) return;
     var r = calc(), syms = r.hold.map(sym).concat(tradeSyms(), ['^TWII']);
     var before = JSON.stringify(syms.map(function (s) { return Q[s] && Q[s].price; }));
-    syms.forEach(function (s) { delete Q[s]; });
+    var keep = {}; syms.forEach(function (s) { if (Q[s]) keep[s] = Q[s]; delete Q[s]; });
     quotes(syms).then(function () {
+      Object.keys(keep).forEach(function (s) { if (!Q[s]) Q[s] = keep[s]; }); // 這次沒抓到就先留著上一次的
       if (JSON.stringify(syms.map(function (s) { return Q[s] && Q[s].price; })) === before) return;
       var pg = root.closest('.page');
       if (pg && !pg.hidden) render();
