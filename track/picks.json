@@ -2922,5 +2922,55 @@
    "okVol": false,
    "above60": false
   }
+ ],
+ "20261229": [
+  {
+   "code": "2489",
+   "name": "瑞軒",
+   "mkt": "上市",
+   "industry": "光電業",
+   "close": 29.5,
+   "yoy": 48.467482376242785,
+   "star": false,
+   "okUp": false,
+   "okVol": false,
+   "above60": false
+  },
+  {
+   "code": "5871",
+   "name": "中租-KY",
+   "mkt": "上市",
+   "industry": "其他",
+   "close": 95.2,
+   "yoy": 8.413599115317368,
+   "star": false,
+   "okUp": false,
+   "okVol": false,
+   "above60": false
+  },
+  {
+   "code": "8996",
+   "name": "高力",
+   "mkt": "上市",
+   "industry": "電機機械",
+   "close": 1245,
+   "yoy": 158.9310611247374,
+   "star": false,
+   "okUp": false,
+   "okVol": false,
+   "above60": false
+  },
+  {
+   "code": "3293",
+   "name": "鈊象",
+   "mkt": "上櫃",
+   "industry": "文化創意業",
+   "close": 818,
+   "yoy": 20.43440650542539,
+   "star": false,
+   "okUp": false,
+   "okVol": false,
+   "above60": true
+  }
  ]
 }
