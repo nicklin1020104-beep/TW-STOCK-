@@ -39,6 +39,9 @@ function journalClient(API) {
   function pn(v, d) { return '<span class="' + (v >= 0 ? 'up' : 'dn') + '">' + (v >= 0 ? '+' : '') + fmt(v, d) + '</span>'; }
   function pct(v) { return v == null || !isFinite(v) ? '-' : '<span class="' + (v >= 0 ? 'up' : 'dn') + '">' + (v >= 0 ? '+' : '') + v.toFixed(2) + '%</span>'; }
   function today() { return new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10); }
+  // 美股報價是哪一場的（美東日期）：12/30 那場台灣 12/31 早上才收，還是算 12/30
+  function usDay(q) { return q && q.time ? new Date(q.time * 1000).toLocaleDateString('en-CA', { timeZone: 'America/New_York' }) : null; }
+  function twDate(q) { return q && q.time ? new Date(q.time * 1000 + 8 * 3600000).toISOString().slice(0, 10) : null; }
   function sym(e) { if (e.market === 'US') return e.code; var n = names[e.code]; return e.code + (n && n.m ? '.TWO' : '.TW'); }
   function isETF(code) { return /^00/.test(code); }
 
@@ -156,16 +159,27 @@ function journalClient(API) {
       var H = {}; need.forEach(function (s, i) { H[s] = arr[i]; });
       // 交易日：加權指數和台股持股的日線合起來（Yahoo 的加權日線偶爾少一天，例如 11/9，會讓那天整個不見、隔天漲跌算錯）
       var dset = {}; need.forEach(function (s) { if (s === '^TWII' || /[.]TWO?$/.test(s)) (H[s] || []).forEach(function (x) { if (x.date >= start) dset[x.date] = 1; }); });
+      // 台股休市、美股有開的日子也要有自己的一天（那天手上有美股才會留下）
+      var twDay = Object.assign({}, dset), usS = {};
+      Object.keys(keys).forEach(function (k) {
+        if (keys[k].market !== 'US') return;
+        var s = sym(keys[k]), sd = usDay(Q[s]); usS[s] = sd || t;
+        (H[s] || []).map(function (x) { return x.date; }).concat(sd || []).forEach(function (d) { if (d >= start && d <= t) dset[d] = 1; });
+      });
       var dates = Object.keys(dset).sort();
       if (!dates.length || dates[dates.length - 1] < t) dates.push(t);
       // 每檔的「某天以前最近收盤」
       var ptr = {}, last = {};
       // 前一個交易日：台股用證交所即時行情的「昨收」（Yahoo 日線偶爾少一天，會把今天的漲跌算錯）
-      var prevDay = dates.length > 1 && dates[dates.length - 1] === t ? dates[dates.length - 2] : null;
-      function px(s, d) { var h = H[s] || [], i = ptr[s] || 0; while (i < h.length && h[i].date <= d) { last[s] = h[i].close; i++; } ptr[s] = i; if (d === t && Q[s] && Q[s].price) return Q[s].price; if (d === prevDay && Q[s] && Q[s].prev && (Q[s].src || s === '^TWII')) return Q[s].prev; return last[s]; }
+      var twDates = dates.filter(function (d) { return twDay[d] || d === t; });
+      var prevDay = twDates.length > 1 && twDates[twDates.length - 1] === t ? twDates[twDates.length - 2] : null;
+      // 美股：最新報價從「那一場的日期」開始用，前一天用昨收
+      var usPrev = {}; Object.keys(usS).forEach(function (s) { usPrev[s] = dates.filter(function (d) { return d < usS[s]; }).pop(); });
+      function px(s, d) { var h = H[s] || [], i = ptr[s] || 0; while (i < h.length && h[i].date <= d) { last[s] = h[i].close; i++; } ptr[s] = i; if (usS[s] && Q[s] && Q[s].price) return d >= usS[s] ? Q[s].price : d === usPrev[s] && Q[s].prev ? Q[s].prev : last[s]; if (d === t && Q[s] && Q[s].price) return Q[s].price; if (d === prevDay && Q[s] && Q[s].prev && twDate(Q[s]) === t && (Q[s].src || s === '^TWII')) return Q[s].prev; return last[s]; }
       var ent = E.slice().sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : a.id - b.id; });
       var qty = {}, cash = 0, inv = 0, k = 0, rows = [];
       dates.forEach(function (d) {
+        if (!twDay[d] && d !== t && !Object.keys(qty).some(function (x) { return x.indexOf('US:') === 0 && qty[x] > 1e-9; })) return;
         var flow = 0;
         while (k < ent.length && (ent[k].kind === 'holding' || ent[k].date <= d)) {
           var e = ent[k++], fx = e.market === 'US' ? e.fx : 1, key = e.market + ':' + e.code;
@@ -206,7 +220,7 @@ function journalClient(API) {
       var dtBy = {}; E.forEach(function (x) { if (x.kind === 'daytrade') dtBy[x.date] = (dtBy[x.date] || 0) + dtPnl(x); }); // 每天的當沖損益（分開列）
       for (var j = 1; j < rows.length; j++) {
         var pv = rows[j - 1].v, a = pv > 0 ? +(((rows[j].v - rows[j].flow - pv) / pv) * 100).toFixed(2) : null;
-        var b = rows[j].idx && rows[j - 1].idx ? +((rows[j].idx / rows[j - 1].idx - 1) * 100).toFixed(2) : null;
+        var b = twDay[rows[j].d] && rows[j].idx && rows[j - 1].idx ? +((rows[j].idx / rows[j - 1].idx - 1) * 100).toFixed(2) : null;
         dMy.push(a); dMk.push(b); dLab.push(lab[j]); dAmt.push(pv > 0 ? Math.round(rows[j].v - rows[j].flow - pv) : null); dDt.push(Math.round(dtBy[rows[j].d] || 0)); // 當天賺賠金額（扣掉入金出金）
         if (a != null && b != null) { nDays++; if (a > b) winDays++; }
       }
@@ -255,7 +269,7 @@ function journalClient(API) {
     var rz = r.realized.reduce(function (a, x) { return a + x.pnl; }, 0), uz = r.hold.reduce(function (a, p) { return a + (p.upnl || 0); }, 0);
     var trades = r.realized.filter(function (x) { return !x.div; }), wins = trades.filter(function (x) { return x.pnl > 0; });
     var ret = r.invested > 0 ? (r.total - r.invested) / r.invested * 100 : null, dcT = dayCalc();
-    var h = '<div class="jn-cards"><div><b>' + money(r.total) + '</b><span>總資產（現金＋股票）</span>' + (ret == null && !dcT ? '' : '<small>' + (ret == null ? '' : '總報酬 ' + pct(ret)) + (dcT && dcT.my != null ? '　今日 ' + pct(dcT.my) : '') + '</small>') + '</div>' +
+    var h = '<div class="jn-cards"><div><b>' + money(r.total) + '</b><span>總資產（現金＋股票）</span>' + (ret == null && !dcT ? '' : '<small>' + (ret == null ? '' : '總報酬 ' + pct(ret)) + (dcT && dcT.my != null ? '　' + (dcT.t === today() ? '今日' : +dcT.t.slice(5, 7) + '/' + +dcT.t.slice(8)) + ' ' + pct(dcT.my) : '') + '</small>') + '</div>' +
       '<div><b>' + money(r.cash) + '</b><span>現金</span></div><div><b>' + money(r.mv) + '</b><span>股票市值</span></div>' +
       '<div><b>' + pn(uz) + '</b><span>未實現損益</span></div><div><b>' + pn(rz) + '</b><span>已實現損益（含股利）</span></div>' +
       '<div><b>' + (trades.length ? Math.round(wins.length / trades.length * 100) + '%' : '-') + '</b><span>勝率（' + trades.length + ' 筆賣出）</span></div></div>';
@@ -867,16 +881,17 @@ function journalClient(API) {
   }
   // ---- 你的今日總結（放在首頁「收盤總結」下面）----
   function tradeSyms() {
-    var t = today(), out = [];
-    E.forEach(function (e) { if ((e.kind === 'buy' || e.kind === 'sell') && e.date === t) out.push(sym(e)); });
+    var t = shift(today(), -4), out = []; // 多抓幾天：半夜、假日看的還是上一個交易日
+    E.forEach(function (e) { if ((e.kind === 'buy' || e.kind === 'sell') && e.date >= t) out.push(sym(e)); });
     return out;
   }
   function dayCalc() {
-    var t = today(), r = calc(), fxNow = r.fxNow || 0, pos = {};
+    // 「今天」＝台股最近一個交易日（半夜、早上開盤前還是前一天，這時昨晚的美股也算在那一天）
+    var t = twDate(Q['^TWII']) || today(), r = calc(), fxNow = r.fxNow || 0, pos = {};
     r.hold.forEach(function (p) { pos[p.market + ':' + p.code] = { market: p.market, code: p.code, name: p.name, qty: p.qty, tp: p.tp, sl: p.sl, flow: 0, dq: 0 }; });
     var depToday = 0, dtToday = 0;
     E.forEach(function (e) {
-      if (e.date !== t) return;
+      if (e.kind === 'holding' || e.date < t) return;
       if (e.kind === 'deposit') depToday += e.amount;
       if (e.kind === 'withdraw') depToday -= e.amount;
       if (e.kind === 'daytrade') dtToday += dtPnl(e); // 今天的當沖損益也算進今天
@@ -885,29 +900,31 @@ function journalClient(API) {
       var amt = e.price * e.qty;
       if (e.kind === 'buy') { p.flow -= amt + (e.fee || 0); p.dq += e.qty; } else { p.flow += amt - (e.fee || 0) - (e.tax || 0); p.dq -= e.qty; }
     });
-    var list = [], pnl = 0, miss = 0;
+    var list = [], pnl = 0, miss = 0, usOld = null;
     Object.keys(pos).forEach(function (k) {
       var p = pos[k], q = Q[sym(p)];
       if (!q || q.price == null || q.prev == null) { miss++; return; }
       var fx = p.market === 'US' ? fxNow : 1; if (!fx) { miss++; return; }
       var q0 = p.qty - p.dq; // 昨天收盤時的股數
-      var v = (q.price * p.qty - q.prev * q0 + p.flow) * fx;
+      var sd = p.market === 'US' ? usDay(q) : null, old = !!sd && sd < t; // 昨晚那場美股算在前一天，今天還沒開盤就不算漲跌
+      if (old) usOld = sd;
+      var v = (q.price * p.qty - (old ? q.price : q.prev) * q0 + p.flow) * fx;
       pnl += v;
-      list.push({ code: p.code, name: p.name || (names[p.code] && names[p.code].n) || p.code, pnl: v, chg: (q.price / q.prev - 1) * 100, held: p.qty > 0, price: q.price, tp: p.tp, sl: p.sl });
+      list.push({ code: p.code, name: p.name || (names[p.code] && names[p.code].n) || p.code, pnl: v, chg: (q.price / q.prev - 1) * 100, held: p.qty > 0, old: old, moved: !old || p.dq !== 0, price: q.price, tp: p.tp, sl: p.sl });
     });
     if (!list.length) return;
     pnl += dtToday;
     if (!list.length && !dtToday) return null;
     var base = r.total - pnl - depToday;
-    return { t: t, r: r, list: list, pnl: pnl, miss: miss, my: base > 0 ? pnl / base * 100 : null };
+    return { t: t, r: r, list: list, pnl: pnl, miss: miss, usOld: usOld, dt: dtToday, my: base > 0 ? pnl / base * 100 : null };
   }
   function daySum() {
     var old = document.getElementById('jn-today'); if (old) old.remove();
     var ix = Q['^TWII']; if (!ix || !ix.price || !ix.prev) return;
-    var dc = dayCalc(); if (!dc) return;
+    var dc = dayCalc(); if (!dc || (!dc.dt && !dc.list.some(function (x) { return x.moved; }))) return; // 只有美股、今天還沒開盤：沒東西可以總結
     var t = dc.t, r = dc.r, list = dc.list, pnl = dc.pnl, miss = dc.miss, my = dc.my, mk = (ix.price / ix.prev - 1) * 100;
     var d = new Date((ix.time || 0) * 1000 + 8 * 3600000).toISOString().slice(5, 10).replace('-', '/');
-    var held = list.filter(function (x) { return x.held; }).sort(function (a, b) { return b.chg - a.chg; });
+    var heldAll = list.filter(function (x) { return x.held; }), held = heldAll.filter(function (x) { return !x.old; }).sort(function (a, b) { return b.chg - a.chg; });
     // 靠北版：同一天抽到的句子固定，不會一重整就換
     var seed = 0; (d + r.hold.length).split('').forEach(function (c) { seed = (seed * 31 + c.charCodeAt(0)) % 9973; });
     function pick(a) { seed = (seed * 7 + 13) % 9973; return a[seed % a.length]; }
@@ -932,13 +949,14 @@ function journalClient(API) {
       if (w.chg >= 0) lines.push('最弱的 ' + esc(w.name) + ' 都還有 ' + pct(w.chg) + '，今天全員及格，可以發獎狀了 🏅');
       else if (b.chg < 0) lines.push('最強的 ' + esc(b.name) + ' 也是 ' + pct(b.chg) + '，今天全軍覆沒 🪦');
       else lines.push('今日 MVP：' + esc(b.name) + ' ' + pct(b.chg) + '　今日戰犯：' + esc(w.name) + ' ' + pct(w.chg) + '（拖出去）');
-    } else if (held.length === 1) lines.push('全部身家押 ' + esc(held[0].name) + '，今天 ' + pct(held[0].chg) + (held[0].chg >= 0 ? '，梭哈的人運氣都特別好？' : '，雞蛋放同一個籃子的下場 🥚'));
-    held.forEach(function (x) {
+    } else if (held.length === 1 && heldAll.length === 1) lines.push('全部身家押 ' + esc(held[0].name) + '，今天 ' + pct(held[0].chg) + (held[0].chg >= 0 ? '，梭哈的人運氣都特別好？' : '，雞蛋放同一個籃子的下場 🥚'));
+    heldAll.forEach(function (x) {
       if (x.tp && x.price >= x.tp) lines.push('🎯 ' + esc(x.name) + ' 到停利價 ' + fmt(x.tp, 2) + ' 了，該跑就跑，貪心會被懲罰');
       else if (x.sl && x.price <= x.sl) lines.push('🛑 ' + esc(x.name) + ' 跌破停損價 ' + fmt(x.sl, 2) + '，說好的紀律呢？還在等奇蹟？');
     });
     var traded = list.filter(function (x) { return !x.held; });
     if (traded.length) lines.push('今天出清 ' + traded.map(function (x) { return esc(x.name); }).join('、') + '，希望不是賣在起漲點 🙏');
+    if (dc.usOld) lines.push('<span class="jn-hint">美股最近一場算在 ' + +dc.usOld.slice(5, 7) + '/' + +dc.usOld.slice(8) + '，沒算進今天</span>');
     if (miss) lines.push('<span class="jn-hint">有 ' + miss + ' 檔暫時抓不到報價，沒算進去</span>');
     var el = document.createElement('div');
     el.className = 'roast jn-today'; el.id = 'jn-today';
