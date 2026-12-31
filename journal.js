@@ -162,7 +162,7 @@ function journalClient(API) {
       var ptr = {}, last = {};
       // 前一個交易日：台股用證交所即時行情的「昨收」（Yahoo 日線偶爾少一天，會把今天的漲跌算錯）
       var prevDay = dates.length > 1 && dates[dates.length - 1] === t ? dates[dates.length - 2] : null;
-      function px(s, d) { var h = H[s] || [], i = ptr[s] || 0; while (i < h.length && h[i].date <= d) { last[s] = h[i].close; i++; } ptr[s] = i; if (d === t && Q[s] && Q[s].price) return Q[s].price; if (d === prevDay && Q[s] && Q[s].prev && (Q[s].src === 'mis' || s === '^TWII')) return Q[s].prev; return last[s]; }
+      function px(s, d) { var h = H[s] || [], i = ptr[s] || 0; while (i < h.length && h[i].date <= d) { last[s] = h[i].close; i++; } ptr[s] = i; if (d === t && Q[s] && Q[s].price) return Q[s].price; if (d === prevDay && Q[s] && Q[s].prev && (Q[s].src || s === '^TWII')) return Q[s].prev; return last[s]; }
       var ent = E.slice().sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : a.id - b.id; });
       var qty = {}, cash = 0, inv = 0, k = 0, rows = [];
       dates.forEach(function (d) {
@@ -192,12 +192,15 @@ function journalClient(API) {
       if (!rows.length || rows.every(function (x) { return !x.v; })) { msg.textContent = '還沒有資產可以畫，記一筆交易或加入原有持股後就會出現'; return; }
       msg.textContent = '';
       var lab = rows.map(function (x) { return +x.d.slice(5, 7) + '/' + +x.d.slice(8); });
-      // 總損益 %：（當天總資產 − 投入本金）÷ 投入本金；本金＝期間第一天的總資產＋之後的入金（扣出金）
+      // 這段期間漲跌：本金＝期間第一天的總資產＋之後的入金（扣出金）
       var base = [], bsum = rows[0].v;
       rows.forEach(function (x, i) { if (i > 0) bsum += x.flow; base.push(bsum); });
-      var my = rows.map(function (x, i) { return base[i] > 0 ? +(((x.v - base[i]) / base[i]) * 100).toFixed(2) : null; });
+      var lb = base[base.length - 1], perMy = lb > 0 ? (rows[rows.length - 1].v - lb) / lb * 100 : null;
+      // 走勢圖：我的總報酬依成本算；大盤＝第一天同樣的錢、之後同樣的入金出金都放加權指數，也除以同樣的成本，兩條線才能直接比
+      var my = rows.map(function (x) { return x.inv > 0 ? +(((x.v - x.inv) / x.inv) * 100).toFixed(2) : null; });
+      var sim = rows[0].v, mk = rows.map(function (x, i) { if (i > 0) sim = sim * (x.idx && rows[i - 1].idx ? x.idx / rows[i - 1].idx : 1) + x.flow; return x.idx && x.inv > 0 ? +(((sim - x.inv) / x.inv) * 100).toFixed(2) : null; });
       var plAmt = rows[rows.length - 1].v - base[base.length - 1];
-      var i0 = rows[0].idx, mk = rows.map(function (x) { return x.idx && i0 ? +((x.idx / i0 - 1) * 100).toFixed(2) : null; });
+      var i0 = rows[0].idx, i1 = rows[rows.length - 1].idx, idxChg = i0 && i1 ? (i1 / i0 - 1) * 100 : null;
       // 每天自己的漲跌 %（扣掉當天入金出金）和大盤當天漲跌 %
       var dMy = [], dMk = [], dLab = [], dAmt = [], dDt = [], winDays = 0, nDays = 0;
       var dtBy = {}; E.forEach(function (x) { if (x.kind === 'daytrade') dtBy[x.date] = (dtBy[x.date] || 0) + dtPnl(x); }); // 每天的當沖損益（分開列）
@@ -213,7 +216,7 @@ function journalClient(API) {
         ? [{ label: '當天賺賠', data: dAmt, borderColor: '#64748b', borderWidth: 2.5, tension: 0.25, pointRadius: 4, pointHoverRadius: 6, pointBackgroundColor: dAmt.map(function (v) { return v >= 0 ? up : dn; }), pointBorderColor: dAmt.map(function (v) { return v >= 0 ? up : dn; }), segment: { borderColor: function (c) { return c.p1.parsed.y >= 0 ? up : dn; } } }]
         : EQ.mode === 'value'
         ? [{ label: '總資產', data: rows.map(function (x) { return Math.round(x.v); }), borderColor: '#2563eb', backgroundColor: 'rgba(37,99,235,0.08)', fill: true, tension: 0.25, pointRadius: 0, borderWidth: 2.5 }]
-        : [{ label: (start === bookStart ? '記帳以來' : '期間') + '漲跌 %', data: my, borderColor: up, tension: 0.25, pointRadius: 0, borderWidth: 2.5 }, { label: '加權指數', data: mk, borderColor: '#94a3b8', borderDash: [6, 5], tension: 0.25, pointRadius: 0, borderWidth: 2 }];
+        : [{ label: '我的總報酬（依成本）', data: my, borderColor: up, tension: 0.25, pointRadius: 0, borderWidth: 2.5 }, { label: '同樣的錢買大盤', data: mk, borderColor: '#94a3b8', borderDash: [6, 5], tension: 0.25, pointRadius: 0, borderWidth: 2 }];
       loadChart().then(function () {
         if (g0 !== gen) return;
         if (eqChart) eqChart.destroy();
@@ -226,8 +229,8 @@ function journalClient(API) {
       root.querySelector('.jn-eqstats').innerHTML =
         // 總報酬：用你的成本算（原有持股用你填的成本），跟上面「總資產」卡片一樣。「從記帳開始」只顯示這個；選近 1／3 個月、1 年才另外顯示那段期間的漲跌
         (function () { var lr = rows[rows.length - 1], tot = lr.inv > 0 ? (lr.v - lr.inv) / lr.inv * 100 : null; return tot == null ? '' : '<div><b>' + pct(tot) + '</b><span>總報酬（依成本）</span><small>' + (lr.v - lr.inv >= 0 ? '+' : '-') + '$' + fmt(Math.abs(lr.v - lr.inv)) + '・跟投入的本金比</small></div>'; })() +
-        (start === bookStart ? '' : '<div><b>' + pct(lastMy) + '</b><span>這段期間漲跌</span><small>' + (plAmt >= 0 ? '+' : '-') + '$' + fmt(Math.abs(plAmt)) + '・從 ' + +start.slice(5, 7) + '/' + +start.slice(8) + ' 收盤算起</small></div>') +
-        '<div><b>' + (lastMk == null ? '-' : pct(lastMk)) + '</b><span>同期加權指數</span>' + (lastMk == null ? '' : '<small>' + (lastMy >= lastMk ? '贏大盤' : '輸大盤') + (start === bookStart ? '・從 ' + +start.slice(5, 7) + '/' + +start.slice(8) + ' 起' : ' ' + Math.abs(lastMy - lastMk).toFixed(2) + ' 個百分點') + '</small>') + '</div>' +
+        (start === bookStart ? '' : '<div><b>' + pct(perMy) + '</b><span>這段期間漲跌</span><small>' + (plAmt >= 0 ? '+' : '-') + '$' + fmt(Math.abs(plAmt)) + '・從 ' + +start.slice(5, 7) + '/' + +start.slice(8) + ' 收盤算起</small></div>') +
+        '<div><b>' + (lastMk == null ? '-' : pct(lastMk)) + '</b><span>同樣的錢買大盤</span>' + (lastMk == null || lastMy == null ? '' : '<small>' + (lastMy >= lastMk ? '你贏 ' : '你輸 ') + Math.abs(lastMy - lastMk).toFixed(2) + ' 個百分點・大盤本身 ' + (idxChg >= 0 ? '+' : '') + idxChg.toFixed(2) + '%</small>') + '</div>' +
         '<div><b>' + winDays + ' / ' + nDays + ' 天</b><span>贏大盤的天數</span><small>當天漲幅比大盤好</small></div>' +
         '<div><b>' + pct(mdd * 100) + '</b><span>最大回撤</span><small>從高點最多跌多少</small></div>' +
         '<div><b>' + (best ? pct(best.r * 100) : '-') + '</b><span>單日最大漲幅</span>' + (best ? '<small>' + +best.d.slice(5, 7) + '/' + +best.d.slice(8) + '</small>' : '') + '</div>' +
