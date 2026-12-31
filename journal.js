@@ -325,16 +325,24 @@ function journalClient(API) {
   }
 
   // ---- 圖表（Chart.js，用到才載入）----
+  var chartP = null;
   function loadChart() {
     if (window.Chart) return Promise.resolve();
-    return new Promise(function (ok, bad) { var s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js'; s.onload = ok; s.onerror = bad; document.head.appendChild(s); });
+    return chartP = chartP || new Promise(function (ok, bad) { var s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js'; s.onload = ok; s.onerror = function (e) { chartP = null; bad(e); }; document.head.appendChild(s); });
+  }
+  // 美股的族群（跟台股同一套名稱），查過的記著
+  var usG = {};
+  function loadUsGroups(hold) {
+    var need = hold.filter(function (p) { return p.market === 'US' && !usG[p.code]; }).map(function (p) { return p.code; });
+    if (!need.length) return Promise.resolve();
+    return fetch(API + '/api/usgroup?s=' + encodeURIComponent(need.join(','))).then(function (x) { return x.json(); }).then(function (j) { Object.assign(usG, j.groups || {}); }).catch(function () {});
   }
   function drawCharts(r, g) {
-    loadChart().then(function () {
+    Promise.all([loadChart(), loadUsGroups(r.hold)]).then(function () {
       if (g !== gen) return; // 畫面已重畫，交給最新一次
       charts.forEach(function (c) { c.destroy(); }); charts = [];
       var cs = getComputedStyle(document.documentElement), fg = cs.getPropertyValue('--fg').trim() || '#222', up = cs.getPropertyValue('--up').trim() || '#d0312d', dn = cs.getPropertyValue('--dn').trim() || '#16a34a';
-      var pal = ['#2563eb', '#f59e0b', '#10b981', '#ef4444', '#8b5cf6', '#06b6d4', '#ec4899', '#84cc16', '#64748b'];
+      var pal = ['#2563eb', '#f59e0b', '#10b981', '#ef4444', '#8b5cf6', '#06b6d4', '#ec4899', '#84cc16', '#64748b', '#a16207', '#0f766e', '#f472b6'];
       var items = r.hold.filter(function (p) { return p.mv > 0; }).sort(function (a, b) { return b.mv - a.mv; });
       var labels = [], data = [];
       items.slice(0, 7).forEach(function (p) { labels.push(p.name || p.code); data.push(Math.round(p.mv)); });
@@ -343,14 +351,14 @@ function journalClient(API) {
       var c1 = document.getElementById('jn-c1'), c2 = document.getElementById('jn-c2');
       if (c1 && data.length) charts.push(new Chart(c1, { type: 'doughnut', data: { labels: labels, datasets: [{ data: data, backgroundColor: labels.map(function (l, i) { return l === '現金' ? '#94a3b8' : pal[i % pal.length]; }), borderWidth: 0 }] }, options: { plugins: { legend: { position: 'right', labels: { color: fg, boxWidth: 12 } }, tooltip: { callbacks: { label: function (c) { var t = data.reduce(function (a, b) { return a + b; }, 0); return c.label + '：$' + c.raw.toLocaleString() + '（' + (c.raw / t * 100).toFixed(1) + '%）'; } } } }, cutout: '62%' } }));
       else if (c1) c1.parentNode.insertAdjacentHTML('beforeend', '<p class="empty">還沒有資產</p>');
-      // 投資產業配置：個股用網站的族群分類，ETF 全部算一塊，美股算一塊
+      // 投資產業配置：台股、美股個股都用同一套族群分類，ETF 全部算一塊
       var c4 = document.getElementById('jn-c4');
       if (c4) {
         var ind = {}, mem = {};
-        items.forEach(function (p) { var k = p.market === 'US' ? '美股' : isETF(p.code) ? 'ETF' : (names[p.code] && names[p.code].i) || '其他'; ind[k] = (ind[k] || 0) + p.mv; (mem[k] = mem[k] || []).push(p); });
-        var ik = Object.keys(ind).sort(function (a, b) { return ind[b] - ind[a]; }), il = ik.slice(0, 8), iv = il.map(function (k) { return Math.round(ind[k]); });
-        var irest = ik.slice(8).reduce(function (a, k) { return a + ind[k]; }, 0); if (irest > 0) { il.push('其他產業'); iv.push(Math.round(irest)); mem['其他產業'] = ik.slice(8).reduce(function (a, k) { return a.concat(mem[k]); }, []); }
-        if (iv.length) charts.push(new Chart(c4, { type: 'pie', data: { labels: il, datasets: [{ data: iv, backgroundColor: il.map(function (l, i) { return l === 'ETF' ? '#94a3b8' : pal[i % pal.length]; }), borderWidth: 1, borderColor: getComputedStyle(document.body).backgroundColor }] }, options: { plugins: { legend: { position: 'right', labels: { color: fg, boxWidth: 12 } }, tooltip: { callbacks: { label: function (c) { var t = iv.reduce(function (a, b) { return a + b; }, 0); return c.label + '：$' + c.raw.toLocaleString() + '（' + (c.raw / t * 100).toFixed(1) + '%）'; }, afterLabel: function (c) { return (mem[c.label] || []).slice().sort(function (a, b) { return b.mv - a.mv; }).map(function (p) { return '・' + (p.name || p.code) + '  $' + Math.round(p.mv).toLocaleString(); }); } } } } } }));
+        items.forEach(function (p) { var k = p.market === 'US' ? usG[p.code] || '其他' : isETF(p.code) ? 'ETF' : (names[p.code] && names[p.code].i) || '其他'; ind[k] = (ind[k] || 0) + p.mv; (mem[k] = mem[k] || []).push(p); });
+        var ik = Object.keys(ind).sort(function (a, b) { return ind[b] - ind[a]; }), il = ik.slice(0, 11), iv = il.map(function (k) { return Math.round(ind[k]); });
+        var irest = ik.slice(11).reduce(function (a, k) { return a + ind[k]; }, 0); if (irest > 0) { il.push('其他產業'); iv.push(Math.round(irest)); mem['其他產業'] = ik.slice(11).reduce(function (a, k) { return a.concat(mem[k]); }, []); }
+        if (iv.length) charts.push(new Chart(c4, { type: 'pie', data: { labels: il, datasets: [{ data: iv, backgroundColor: il.map(function (l, i) { return l === 'ETF' ? '#94a3b8' : pal[i % pal.length]; }), borderWidth: 1, borderColor: getComputedStyle(document.body).backgroundColor }] }, options: { plugins: { legend: { position: 'right', labels: { color: fg, boxWidth: 12, padding: 6 } }, tooltip: { callbacks: { label: function (c) { var t = iv.reduce(function (a, b) { return a + b; }, 0); return c.label + '：$' + c.raw.toLocaleString() + '（' + (c.raw / t * 100).toFixed(1) + '%）'; }, afterLabel: function (c) { return (mem[c.label] || []).slice().sort(function (a, b) { return b.mv - a.mv; }).map(function (p) { return '・' + (p.name || p.code) + '  $' + Math.round(p.mv).toLocaleString(); }); } } } } } }));
         else c4.parentNode.insertAdjacentHTML('beforeend', '<p class="empty">還沒有持股</p>');
       }
       var byM = {}; r.realized.forEach(function (x) { var m = x.date.slice(0, 7); byM[m] = (byM[m] || 0) + x.pnl; });
