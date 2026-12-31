@@ -3082,5 +3082,115 @@
    "okVol": false,
    "above60": true
   }
+ ],
+ "20261231": [
+  {
+   "code": "2610",
+   "name": "華航",
+   "mkt": "上市",
+   "industry": "航運業",
+   "close": 22.1,
+   "yoy": 27.74883475870645,
+   "star": true,
+   "okUp": true,
+   "okVol": true,
+   "above60": true
+  },
+  {
+   "code": "3715",
+   "name": "定穎投控",
+   "mkt": "上市",
+   "industry": "電子零組件業",
+   "close": 163.5,
+   "yoy": 122.2531622923555,
+   "star": true,
+   "okUp": true,
+   "okVol": true,
+   "above60": true
+  },
+  {
+   "code": "3707",
+   "name": "漢磊",
+   "mkt": "上櫃",
+   "industry": "半導體業",
+   "close": 47.1,
+   "yoy": 28.884677703151553,
+   "star": false,
+   "okUp": false,
+   "okVol": true,
+   "above60": false
+  },
+  {
+   "code": "1476",
+   "name": "儒鴻",
+   "mkt": "上市",
+   "industry": "紡織纖維",
+   "close": 388,
+   "yoy": 20.663729774573532,
+   "star": false,
+   "okUp": true,
+   "okVol": false,
+   "above60": true
+  },
+  {
+   "code": "8996",
+   "name": "高力",
+   "mkt": "上市",
+   "industry": "電機機械",
+   "close": 1265,
+   "yoy": 158.9310611247374,
+   "star": false,
+   "okUp": true,
+   "okVol": false,
+   "above60": false
+  },
+  {
+   "code": "1612",
+   "name": "宏泰",
+   "mkt": "上市",
+   "industry": "電器電纜",
+   "close": 28.35,
+   "yoy": 33.7095904962002,
+   "star": false,
+   "okUp": true,
+   "okVol": false,
+   "above60": false
+  },
+  {
+   "code": "1240",
+   "name": "茂生農經",
+   "mkt": "上櫃",
+   "industry": "農業科技",
+   "close": 52.4,
+   "yoy": 17.341726085374237,
+   "star": false,
+   "okUp": true,
+   "okVol": false,
+   "above60": null
+  },
+  {
+   "code": "5871",
+   "name": "中租-KY",
+   "mkt": "上市",
+   "industry": "其他",
+   "close": 94.9,
+   "yoy": 8.413599115317368,
+   "star": false,
+   "okUp": false,
+   "okVol": false,
+   "above60": false
+  },
+  {
+   "code": "9105",
+   "name": "泰金寶-DR",
+   "mkt": "上市",
+   "industry": "存託憑證",
+   "close": 6.12,
+   "yoy": 40.793303763693025,
+   "star": false,
+   "okUp": false,
+   "okVol": false,
+   "above60": false
+  }
  ]
 }
